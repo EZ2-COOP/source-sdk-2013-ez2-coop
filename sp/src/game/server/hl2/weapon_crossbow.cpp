@@ -32,8 +32,8 @@
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
-//#define BOLT_MODEL			"models/crossbow_bolt.mdl"
-#define BOLT_MODEL	"models/weapons/w_missile_closed.mdl"
+#define BOLT_MODEL			"models/crossbow_bolt.mdl"
+//#define BOLT_MODEL	"models/weapons/w_missile_closed.mdl"
 
 #define BOLT_AIR_VELOCITY	2500
 #define BOLT_WATER_VELOCITY	1500
@@ -248,12 +248,12 @@ void CCrossbowBolt::Precache( void )
 
 	// This is used by C_TEStickyBolt, despte being different from above!!!
 #ifndef EZ
-	PrecacheModel( "models/crossbow_bolt.mdl" );
+	PrecacheModel( BOLT_MODEL );
 #else
 	if ( GetModelName() == NULL_STRING )
 	{
-		PrecacheModel( "models/crossbow_bolt.mdl" );
-		SetModel( "models/crossbow_bolt.mdl" );
+		PrecacheModel(BOLT_MODEL);
+		SetModel(BOLT_MODEL);
 	}
 	else
 	{

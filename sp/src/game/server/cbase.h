@@ -23,7 +23,6 @@
 #ifdef _DEBUG
 #define DEBUG 1
 #endif
-
 // Misc C-runtime library headers
 #include <math.h>
 
