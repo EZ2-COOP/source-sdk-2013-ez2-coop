@@ -1019,6 +1019,9 @@ void CBaseCombatWeapon::DefaultTouch( CBaseEntity *pOther )
 	if ( !pPlayer )
 		return;
 
+	if ( m_eForcedPickup.Get() && m_eForcedPickup.Get() != pPlayer ) //not for us
+		return;
+
 	if( UTIL_ItemCanBeTouchedByPlayer(this, pPlayer) )
 	{
 		// This makes sure the player could potentially take the object

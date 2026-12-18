@@ -79,7 +79,10 @@ public:
 	virtual float			GetAutoAimScale( CBasePlayer *pPlayer );
 	virtual float			GetAmmoQuantityScale( int iAmmoIndex );
 	virtual void			LevelInitPreEntity();
+	virtual bool FPlayerCanTakeDamage( CBasePlayer *pPlayer, CBaseEntity *pAttacker, const CTakeDamageInfo &info );
 #endif
+
+	virtual void ClientSettingsChanged( CBasePlayer *pPlayer );
 
 #ifdef MAPBASE_VSCRIPT
 	virtual void			RegisterScriptFunctions( void );
@@ -107,7 +110,7 @@ private:
 
 	virtual void			InitDefaultAIRelationships( void );
 	virtual const char*		AIClassText(int classType);
-	virtual const char *GetGameDescription( void ) { return "Half-Life 2"; }
+	virtual const char *GetGameDescription( void ) { return "EZ2 CoopMod"; }
 
 	// Ammo
 	virtual void			PlayerThink( CBasePlayer *pPlayer );

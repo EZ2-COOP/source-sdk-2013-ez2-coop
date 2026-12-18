@@ -611,8 +611,15 @@ void C_BaseCombatWeapon::EnsureCorrectRenderingModel()
 	C_BasePlayer *localplayer = C_BasePlayer::GetLocalPlayer();
 	if ( localplayer &&
 		localplayer == GetOwner() &&
-		!ShouldDrawUsingViewModel() )
+		ShouldDrawLocalPlayerViewModel() )
 	{
+		// The local player only sees this weapon through the view model, so that is the model it has to use.
+		// This also puts it back when the player returns from thirdperson.
+		if ( m_iViewModelIndex != 0 && GetModelIndex() != m_iViewModelIndex )
+		{
+			SetModelIndex( m_iViewModelIndex );
+		}
+
 		return;
 	}
 

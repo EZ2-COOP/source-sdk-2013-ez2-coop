@@ -136,6 +136,19 @@ public:
 	virtual void		StopLoopingSounds( void );
 	virtual void		Splash( void );
 	virtual void 		ModifyOrAppendPlayerCriteria( AI_CriteriaSet& set );
+	virtual void UpdateOnRemove( void );
+
+	void CreateRagdollEntity( void );
+	void SetPlayerModel( void );
+
+	virtual bool			WantsLagCompensationOnEntity( const CBaseEntity	*pEntity, const CUserCmd *pCmd, const CBitVec<MAX_EDICTS> *pEntityTransmitBits ) const;
+	void NoteWeaponFired( void );
+	virtual void FireBullets( const FireBulletsInfo_t &info );
+
+	Vector m_vecTotalBulletForce;
+
+	// Tracks our ragdoll entity.
+	CNetworkHandle( CBaseEntity, m_hRagdoll );	// networked entity handle
 
 #ifdef MAPBASE
 	// For the logic_playerproxy output
@@ -326,6 +339,8 @@ public:
 	virtual bool		Weapon_Switch( CBaseCombatWeapon *pWeapon, int viewmodelindex = 0 );
 	virtual bool		Weapon_CanSwitchTo( CBaseCombatWeapon *pWeapon );
 
+	virtual bool BecomeRagdollOnClient( const Vector &force ) { return true; };
+
 	void FirePlayerProxyOutput( const char *pszOutputName, variant_t variant, CBaseEntity *pActivator, CBaseEntity *pCaller );
 
 	CLogicPlayerProxy	*GetPlayerProxy( void );
@@ -461,6 +476,8 @@ protected:	// Jeep: Portal_Player needs access to this variable to overload Play
 	bool				m_bPlayUseDenySound;		// Signaled by PlayerUse, but can be unset by HL2 ladder code...
 
 private:
+
+	int m_iLastWeaponFireUsercmd;
 
 	CAI_Squad *			m_pPlayerAISquad;
 	CSimpleSimTimer		m_CommanderUpdateTimer;

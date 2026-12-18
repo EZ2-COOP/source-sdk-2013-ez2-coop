@@ -1,0 +1,142 @@
+"GameInfo"
+{
+	game 		"Entropy : Zero 2 Coop Mod"
+	gamepadui_title		"E N T R O P Y : Z E R O  2"
+	ez2_version			"1.7.1 coop-0.1.1"
+	supportsvr	0
+
+	GameData	"bin/EntropyZero2.fgd"
+
+	type		singleplayer_only
+
+	icon "resource/ez2coop_icon"
+
+	// First person legs and drawing the local player's model in first person (0 = off)
+	player_default_legs					0
+	player_default_draw_externally		0
+
+	FileSystem
+	{
+		SteamAppId				1583720		// Entropy : Zero 2
+
+		//
+		// This mod doesn't ship any Entropy : Zero 2 / Mapbase / Half-Life 2 content, it mounts it from the
+		// installed game. The SearchPaths below are what the engine mounts when it starts, and they only
+		// work when the paths relative to the base directory (where the exe is) lead to Entropy : Zero 2.
+		//
+		// When Steam is running, the client then rebuilds the GAME and MOD paths from the ClientFilesystem
+		// block at the bottom of this file, using the install location of the app that Steam reports. That one
+		// doesn't depend on where the mod or the exe is. If you change the order here, change it there too.
+		//
+		// |gameinfo_path| points at the directory where gameinfo.txt is.
+		//
+		SearchPaths
+		{
+			// Custom content. Folders and VPKs inside these are mounted in alphabetical order.
+			game+mod+addon			|gameinfo_path|custom/*
+			game+mod+addon			entropyzero2/custom/*
+			game+mod+addon			ep2/custom/*
+			game+mod+addon			episodic/custom/*
+			game+mod+addon			hl2/custom/*
+
+			// This mod. Also where files get written.
+			game+mod+mod_write+default_write_path		|gameinfo_path|.
+			gamebin				|gameinfo_path|bin
+
+			// Entropy : Zero 2
+			game+mod+addon			entropyzero2
+			game+mod			entropyzero2/ez2/*
+
+			// Mapbase and the shared content
+			gamebin				|all_source_engine_paths|mapbase/episodic/bin
+			game+mod			|all_source_engine_paths|mapbase/episodic/*
+			game+mod			|all_source_engine_paths|mapbase/hl2/*
+			game+mod			|all_source_engine_paths|mapbase/css_weapons_in_hl2
+			game+mod			|all_source_engine_paths|mapbase/css_weapons_in_hl2/content/*
+			game+mod			|all_source_engine_paths|mapbase/shared/shared_content_v7_0.vpk
+
+			// We search VPK files before ordinary folders, because most files will be found in
+			// VPK and we can avoid making thousands of file system calls to attempt to open files
+			// in folders where they don't exist.  (Searching a VPK is much faster than making an operating
+			// system call.)
+			game_lv				hl2/hl2_lv.vpk
+			game+mod			ep2/ep2_english.vpk
+			game+mod			ep2/ep2_pak.vpk
+			game				|all_source_engine_paths|episodic/ep1_english.vpk
+			game				|all_source_engine_paths|episodic/ep1_pak.vpk
+			game				|all_source_engine_paths|hl2/hl2_english.vpk
+			game				|all_source_engine_paths|hl2/hl2_pak.vpk
+			game				|all_source_engine_paths|hl2/hl2_textures.vpk
+			game				|all_source_engine_paths|hl2/hl2_sound_vo_english.vpk
+			game				|all_source_engine_paths|hl2/hl2_sound_misc.vpk
+			game				|all_source_engine_paths|hl2/hl2_misc.vpk
+			platform			|all_source_engine_paths|platform/platform_misc.vpk
+
+			// Last, mount in shared loose files
+			game+game_write		ep2
+			gamebin				episodic/bin
+			game				|all_source_engine_paths|episodic
+			game				|all_source_engine_paths|hl2
+			platform			|all_source_engine_paths|platform
+		}
+	}
+
+	//
+	// Mounts content by AppID. Used by the client when Steam is running (see coop_contentmount.cpp), launch
+	// with -skipmount to use the SearchPaths above as they are.
+	//
+	//	gameinfo_path	Relative to the folder this file is in
+	//	<AppID>			Relative to the install folder of that app
+	//	engine			Relative to the base directory (where the exe is)
+	//
+	// A "(mod)" prefix also mounts the path as MOD. A "*" at the end mounts every folder and VPK in it.
+	//
+	ClientFilesystem
+	{
+		RequiredAppId
+		{
+			"Entropy : Zero 2"		"1583720"
+		}
+
+		ClientSearchPaths
+		{
+			// Custom content
+			gameinfo_path		"(mod)custom/*"
+			1583720				"(mod)entropyzero2/custom/*"
+			1583720				"(mod)ep2/custom/*"
+			1583720				"(mod)episodic/custom/*"
+			1583720				"(mod)hl2/custom/*"
+
+			// This mod
+			gameinfo_path		"(mod)."
+
+			// Entropy : Zero 2
+			1583720				"(mod)entropyzero2"
+			1583720				"(mod)entropyzero2/ez2/*"
+
+			// Mapbase and the shared content
+			1583720				"(mod)mapbase/episodic/*"
+			1583720				"(mod)mapbase/hl2/*"
+			1583720				"(mod)mapbase/css_weapons_in_hl2"
+			1583720				"(mod)mapbase/css_weapons_in_hl2/content/*"
+			1583720				"(mod)mapbase/shared/shared_content_v7_0.vpk"
+
+			// VPKs
+			1583720				"(mod)ep2/ep2_english.vpk"
+			1583720				"(mod)ep2/ep2_pak.vpk"
+			1583720				"episodic/ep1_english.vpk"
+			1583720				"episodic/ep1_pak.vpk"
+			1583720				"hl2/hl2_english.vpk"
+			1583720				"hl2/hl2_pak.vpk"
+			1583720				"hl2/hl2_textures.vpk"
+			1583720				"hl2/hl2_sound_vo_english.vpk"
+			1583720				"hl2/hl2_sound_misc.vpk"
+			1583720				"hl2/hl2_misc.vpk"
+
+			// Last, shared loose files
+			1583720				"ep2"
+			1583720				"episodic"
+			1583720				"hl2"
+		}
+	}
+}

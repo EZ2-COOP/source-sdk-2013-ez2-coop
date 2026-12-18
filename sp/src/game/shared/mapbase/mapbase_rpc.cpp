@@ -250,7 +250,7 @@ END_DATADESC()
 // Use "scripts/mapbase_rpc.txt" instead.
 static ConVar cl_discord_appid("cl_discord_appid", "582595088719413250", FCVAR_NONE);
 static ConVar cl_discord_largeimage("cl_discord_largeimage", "mb_logo_episodic", FCVAR_NONE);
-static ConVar cl_discord_largeimage_text("cl_discord_largeimage_text", "Half-Life 2", FCVAR_NONE);
+static ConVar cl_discord_largeimage_text("cl_discord_largeimage_text", "EZ2 CoopMod", FCVAR_NONE);
 static int64_t startTimestamp = time(0);
 
 //

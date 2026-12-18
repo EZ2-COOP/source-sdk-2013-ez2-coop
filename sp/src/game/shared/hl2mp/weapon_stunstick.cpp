@@ -13,6 +13,7 @@
 #endif
 #include "IEffects.h"
 #include "debugoverlay_shared.h"
+#include "in_buttons.h"
 
 #ifndef CLIENT_DLL
 	#include "npc_metropolice.h"
@@ -26,7 +27,8 @@
 #endif
 
 #ifdef CLIENT_DLL
-	
+	#include "c_ai_basenpc.h"
+	#include "takedamageinfo.h"
 	#include "iviewrender_beams.h"
 	#include "beam_shared.h"
 	#include "materialsystem/imaterial.h"
@@ -205,11 +207,12 @@ void CWeaponStunStick::ImpactEffect( trace_t &traceHit )
 	UTIL_ImpactTrace( &traceHit, DMG_CLUB );
 }
 
-#ifndef CLIENT_DLL
+
 
 
 int CWeaponStunStick::WeaponMeleeAttack1Condition( float flDot, float flDist )
 {
+#ifndef CLIENT_DLL
 	// Attempt to lead the target (needed because citizens can't hit manhacks with the crowbar!)
 	CAI_BaseNPC *pNPC	= GetOwner()->MyNPCPointer();
 	CBaseEntity *pEnemy = pNPC->GetEnemy();
@@ -277,11 +280,15 @@ int CWeaponStunStick::WeaponMeleeAttack1Condition( float flDot, float flDist )
 	}
 
 	return COND_CAN_MELEE_ATTACK1;
+#else
+	return 0;
+#endif
 }
 
 
 void CWeaponStunStick::Operator_HandleAnimEvent( animevent_t *pEvent, CBaseCombatCharacter *pOperator )
 {
+#ifndef CLIENT_DLL
 	switch( pEvent->event )
 	{
 		case EVENT_WEAPON_MELEE_HIT:
@@ -414,6 +421,7 @@ void CWeaponStunStick::Operator_HandleAnimEvent( animevent_t *pEvent, CBaseComba
 			BaseClass::Operator_HandleAnimEvent( pEvent, pOperator );
 			break;
 	}
+#endif
 }
 
 	#ifdef EZ
@@ -421,11 +429,13 @@ void CWeaponStunStick::Operator_HandleAnimEvent( animevent_t *pEvent, CBaseComba
 // Purpose: Tells us we're always a translucent entity
 //	1upD - Moved from client to server because m_iActivity is not transmitted
 //-----------------------------------------------------------------------------
+#ifndef CLIENT_DLL
 bool CWeaponStunStick::InSwing(void)
 {
 	// If the alternate fire is charging up, glow
 	return m_flChargeAmount > 0.0f;
 }
+#endif
 
 //-----------------------------------------------------------------------------
 // Purpose: After every frame, check and store if we are mid-swring
@@ -455,6 +465,7 @@ void CWeaponStunStick::ItemPostFrame(void)
 //-----------------------------------------------------------------------------
 void CWeaponStunStick::SecondaryAttack()
 {
+	ITEM_GRAB_PREDICTED_ATTACK_FIX
 	// Increase charge
 	if (m_flLastChargeTime > 0.0f)
 	{
@@ -479,12 +490,13 @@ void CWeaponStunStick::Hit( trace_t &traceHit, Activity nHitActivity, bool bIsSe
 
 	//Do view kick
 	AddViewKick();
-
+#ifndef CLIENT_DLL
 	//Make sound for the AI
 	CSoundEnt::InsertSound( SOUND_BULLET_IMPACT, traceHit.endpos, 400, 0.2f, pPlayer );
 
 	// This isn't great, but it's something for when the crowbar hits.
 	pPlayer->RumbleEffect( RUMBLE_AR2, 0, RUMBLE_FLAG_RESTART );
+#endif
 
 	CBaseEntity	*pHitEntity = traceHit.m_pEnt;
 
@@ -511,6 +523,7 @@ void CWeaponStunStick::Hit( trace_t &traceHit, Activity nHitActivity, bool bIsSe
 		CalculateMeleeDamageForce( &info, hitDirection, traceHit.endpos );
 
 		// If the hit object is an NPC, and that NPC is now dead - become a server ragdoll and electrify!
+#ifndef CLIENT_DLL
 		CAI_BaseNPC * pNPC = pHitEntity->MyNPCPointer();
 		if ( flDamage > flBaseDamage && pHitEntity->IsNPC() && pNPC != NULL && pNPC->CanBecomeServerRagdoll() && pNPC->PassesDamageFilter(info) && !pNPC->IsEFlagSet( EFL_NO_MEGAPHYSCANNON_RAGDOLL ) && pNPC->m_iHealth - info.GetDamage() <= 0.0f && pNPC->Classify() != CLASS_BARNACLE)
 		{
@@ -521,7 +534,11 @@ void CWeaponStunStick::Hit( trace_t &traceHit, Activity nHitActivity, bool bIsSe
 			pHitEntity->DispatchTraceAttack( info, hitDirection, &traceHit );
 			ApplyMultiDamage();
 		}
-
+#else
+		pHitEntity->DispatchTraceAttack( info, hitDirection, &traceHit );
+		ApplyMultiDamage();
+#endif
+#ifndef CLIENT_DLL
 		// Now hit all triggers along the ray that... 
 		TraceAttackToTriggers( info, traceHit.startpos, traceHit.endpos, hitDirection );
 
@@ -529,6 +546,7 @@ void CWeaponStunStick::Hit( trace_t &traceHit, Activity nHitActivity, bool bIsSe
 		{
 			gamestats->Event_WeaponHit( pPlayer, !bIsSecondary, GetClassname(), info );
 		}
+#endif
 	}
 
 	// Apply an impact effect
@@ -541,7 +559,6 @@ BEGIN_DATADESC( CWeaponStunStick )
 END_DATADESC()
 
 	#endif
-#endif
 
 //-----------------------------------------------------------------------------
 // Purpose: Sets the state of the stun stick

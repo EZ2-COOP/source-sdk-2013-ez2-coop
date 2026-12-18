@@ -194,6 +194,8 @@ BEGIN_RECV_TABLE_NOBASE( CPlayerLocalData, DT_Local )
 	RecvPropInt		(RECVINFO(m_bDrawViewmodel)),
 	RecvPropInt		(RECVINFO(m_bWearingSuit)),
 	RecvPropBool	(RECVINFO(m_bPoisoned)),
+	RecvPropBool	(RECVINFO( m_bHoldingItem )),
+	RecvPropBool( RECVINFO( m_bPlayerCollisionDisabled ) ),
 	RecvPropFloat	(RECVINFO(m_flStepSize)),
 	RecvPropInt		(RECVINFO(m_bAllowAutoMovement)),
 
@@ -382,6 +384,8 @@ BEGIN_PREDICTION_DATA_NO_BASE( CPlayerLocalData )
 	DEFINE_PRED_FIELD( m_bDrawViewmodel, FIELD_BOOLEAN, FTYPEDESC_INSENDTABLE ),
 	DEFINE_PRED_FIELD( m_bWearingSuit, FIELD_BOOLEAN, FTYPEDESC_INSENDTABLE ),
 	DEFINE_PRED_FIELD( m_bPoisoned, FIELD_BOOLEAN, FTYPEDESC_INSENDTABLE ),
+	DEFINE_PRED_FIELD( m_bHoldingItem, FIELD_BOOLEAN, FTYPEDESC_INSENDTABLE ),
+	DEFINE_PRED_FIELD( m_bPlayerCollisionDisabled, FIELD_BOOLEAN, FTYPEDESC_INSENDTABLE ),
 	DEFINE_PRED_FIELD( m_bAllowAutoMovement, FIELD_BOOLEAN, FTYPEDESC_INSENDTABLE ),
 
 	DEFINE_PRED_FIELD( m_bDucked, FIELD_BOOLEAN, FTYPEDESC_INSENDTABLE ),
@@ -746,6 +750,17 @@ void C_BasePlayer::SetViewAngles( const QAngle& ang )
 {
 	SetLocalAngles( ang );
 	SetNetworkAngles( ang );
+}
+
+void C_BasePlayer::DoImpactEffect( trace_t &tr, int nDamageType )
+{
+	if ( GetActiveWeapon() )
+	{
+		GetActiveWeapon()->DoImpactEffect( tr, nDamageType );
+		return;
+	}
+
+	BaseClass::DoImpactEffect( tr, nDamageType );
 }
 
 
@@ -2256,6 +2271,18 @@ void C_BasePlayer::ThirdPersonSwitch( bool bThirdperson )
 				}
 			}
 		}
+
+		// The weapons are on the view model in first person and on the world model in thirdperson, which is
+		// the one that is attached to the hand of the player model.
+		for ( int i = 0; i < WeaponCount(); i++ )
+		{
+			C_BaseCombatWeapon *pCarriedWeapon = GetWeapon( i );
+			if ( pCarriedWeapon )
+			{
+				pCarriedWeapon->EnsureCorrectRenderingModel();
+				pCarriedWeapon->UpdateVisibility();
+			}
+		}
 	}
 	else
 	{
@@ -2961,15 +2988,8 @@ void C_BasePlayer::LeaveVehicle( void )
 
 float C_BasePlayer::GetMinFOV()	const
 {
-	if ( gpGlobals->maxClients == 1 )
-	{
-		// Let them do whatever they want, more or less, in single player
-		return 5;
-	}
-	else
-	{
-		return 75;
-	}
+//don't limit
+	return 5;
 }
 
 float C_BasePlayer::GetFinalPredictedTime() const

@@ -8,17 +8,29 @@
 #include "cbase.h"
 #include "npcevent.h"
 #include "basehlcombatweapon.h"
+#include "ammodef.h"
+#include "gamerules.h"
+#include "in_buttons.h"
+#include "vstdlib/random.h"
+#include "gamestats.h"
+#include "hl2_player_shared.h"
+#ifdef CLIENT_DLL
+#include "c_te_effect_dispatch.h"
+#include "sprite.h"
+#include "takedamageinfo.h"
+#include "proxyentity.h"
+#include "materialsystem/imaterial.h"
+#include "materialsystem/imaterialvar.h"
+#include "baseviewmodel_shared.h"
+#include "prediction.h"
+#else
+#include "soundent.h"
+#include "game.h"
+#include "te_effect_dispatch.h"
 #include "basecombatcharacter.h"
 #include "ai_basenpc.h"
 #include "player.h"
-#include "ammodef.h"
-#include "te_effect_dispatch.h"
-#include "gamerules.h"
-#include "in_buttons.h"
-#include "soundent.h"
-#include "game.h"
-#include "vstdlib/random.h"
-#include "gamestats.h"
+#endif
 
 #ifdef EZ
 #include "beam_shared.h"
@@ -35,6 +47,11 @@
 
 ConVar	pistol_use_new_accuracy( "pistol_use_new_accuracy", "1" );
 
+#ifdef CLIENT_DLL
+#define CWeaponPistol C_WeaponPistol
+#define CWeaponPulsePistol C_WeaponPulsePistol
+#endif
+
 //-----------------------------------------------------------------------------
 // CWeaponPistol
 //-----------------------------------------------------------------------------
@@ -48,7 +65,8 @@ public:
 
 	CWeaponPistol(void);
 
-	DECLARE_SERVERCLASS();
+	DECLARE_NETWORKCLASS();
+	DECLARE_PREDICTABLE();
 
 	void	Precache( void );
 #ifndef EZ
@@ -57,19 +75,23 @@ public:
 	virtual void	ItemPostFrame( void );
 #endif
 	void	ItemPreFrame( void );
+	virtual bool IsPredicted() const { return true; };
 	void	ItemBusyFrame( void );
 	void	PrimaryAttack( void );
 	void	AddViewKick( void );
 	void	DryFire( void );
+#ifndef CLIENT_DLL
 	void	Operator_HandleAnimEvent( animevent_t *pEvent, CBaseCombatCharacter *pOperator );
 #ifdef MAPBASE
 	virtual void FireNPCPrimaryAttack( CBaseCombatCharacter *pOperator, Vector &vecShootOrigin, Vector &vecShootDir );
 	void	Operator_ForceNPCFire( CBaseCombatCharacter  *pOperator, bool bSecondary );
 #endif
-
+#endif
 	void	UpdatePenaltyTime( void );
 
+#ifndef CLIENT_DLL
 	int		CapabilitiesGet( void ) { return bits_CAP_WEAPON_RANGE_ATTACK1; }
+#endif
 	Activity	GetPrimaryAttackActivity( void );
 
 	virtual bool Reload( void );
@@ -127,7 +149,7 @@ public:
 
 		return 0.5f; 
 	}
-
+#ifndef CLIENT_DLL
 #ifdef MAPBASE
 	// Pistols are their own backup activities
 	virtual acttable_t		*GetBackupActivityList() { return NULL; }
@@ -135,6 +157,7 @@ public:
 #endif
 
 	DECLARE_ACTTABLE();
+#endif
 
 #ifdef EZ2
 	WeaponClass_t			WeaponClassify() { return WEPCLASS_HANDGUN; }
@@ -151,8 +174,13 @@ protected:
 };
 
 
-IMPLEMENT_SERVERCLASS_ST(CWeaponPistol, DT_WeaponPistol)
-END_SEND_TABLE()
+IMPLEMENT_NETWORKCLASS_ALIASED( WeaponPistol, DT_WeaponPistol )
+
+BEGIN_NETWORK_TABLE( CWeaponPistol, DT_WeaponPistol )
+END_NETWORK_TABLE()
+
+BEGIN_PREDICTION_DATA( CWeaponPistol )
+END_PREDICTION_DATA()
 
 LINK_ENTITY_TO_CLASS( weapon_pistol, CWeaponPistol );
 PRECACHE_WEAPON_REGISTER( weapon_pistol );
@@ -170,6 +198,7 @@ BEGIN_DATADESC( CWeaponPistol )
 
 END_DATADESC()
 
+#ifndef CLIENT_DLL
 acttable_t	CWeaponPistol::m_acttable[] = 
 {
 	{ ACT_IDLE,						ACT_IDLE_PISTOL,				true },
@@ -320,6 +349,7 @@ int GetPistolActtableCount()
 	return ARRAYSIZE(CWeaponPistol::m_acttable);
 }
 #endif
+#endif
 
 #ifdef EZ2
 void CWeaponPistol::SetActivity( Activity act, float duration )
@@ -355,7 +385,7 @@ void CWeaponPistol::Precache( void )
 {
 	BaseClass::Precache();
 }
-
+#ifndef CLIENT_DLL
 //-----------------------------------------------------------------------------
 // Purpose:
 // Input  :
@@ -438,7 +468,7 @@ void CWeaponPistol::Operator_ForceNPCFire( CBaseCombatCharacter *pOperator, bool
 	FireNPCPrimaryAttack( pOperator, vecShootOrigin, vecShootDir );
 }
 #endif
-
+#endif
 //-----------------------------------------------------------------------------
 // Purpose:
 //-----------------------------------------------------------------------------
@@ -471,7 +501,10 @@ void CWeaponPistol::PrimaryAttack( void )
 #else
 	m_flSoonestPrimaryAttack = gpGlobals->curtime + PISTOL_FASTEST_REFIRE_TIME;
 #endif
+
+#ifndef CLIENT_DLL
 	CSoundEnt::InsertSound( SOUND_COMBAT, GetAbsOrigin(), SOUNDENT_VOLUME_PISTOL, 0.2, GetOwner() );
+#endif
 
 	CBasePlayer *pOwner = ToBasePlayer( GetOwner() );
 
@@ -490,7 +523,9 @@ void CWeaponPistol::PrimaryAttack( void )
 	m_flAccuracyPenalty += PISTOL_ACCURACY_SHOT_PENALTY_TIME;
 
 	m_iPrimaryAttacks++;
+#ifndef CLIENT_DLL
 	gamestats->Event_WeaponFired( pOwner, true, GetClassname() );
+#endif
 }
 
 //-----------------------------------------------------------------------------
@@ -646,12 +681,28 @@ class CWeaponPulsePistol : public CWeaponPistol
 	DECLARE_DATADESC();
 public:
 	DECLARE_CLASS(CWeaponPulsePistol, CWeaponPistol);
-	DECLARE_SERVERCLASS();
+	DECLARE_NETWORKCLASS();
+	DECLARE_PREDICTABLE();
 
 	CWeaponPulsePistol();
 
+#ifdef CLIENT_DLL
+	virtual void	OnDataChanged( DataUpdateType_t updateType );
+
+	inline float GetMaxCharge() const { return 40.0f; }	// Keep synced with the max in weapon_pistol.cpp
+	inline float GetChargePercent() const { return ( (float)m_iClip2 ) / GetMaxCharge(); }
+	inline float GetLastChargePercent() const { return m_flLastCharge / GetMaxCharge(); }
+
+	void	GetMuzzleFlashData( Color &clr, float &flDuration, float &flFOV );
+
+	// Used by muzzle flash data, since clip2 is 0 by the time it's used
+	// Note that this is reset once the data is obtained
+	float	m_flLastCharge;
+#endif
+
 	void	Activate( void );
 	void	Precache();
+	bool IsPredicted() const { return true; };
 	bool	IsChargePressed( int chargeButton, CBasePlayer * pOwner );
 	void	ItemPostFrame( void );
 	void	PrimaryAttack( void );
@@ -659,12 +710,13 @@ public:
 	void	ChargeAttack( void );
 	void	AddViewKick( void );
 	void	DryFire( void );
-
+#ifndef CLIENT_DLL
 	void	Operator_HandleAnimEvent( animevent_t *pEvent, CBaseCombatCharacter *pOperator );
 
 	void	FireNPCPrimaryAttack( CBaseCombatCharacter *pOperator, Vector &vecShootOrigin, Vector &vecShootDir );
 	void	FireNPCSecondaryAttack( CBaseCombatCharacter *pOperator, Vector &vecShootOrigin, Vector &vecShootDir );
 
+#endif
 	virtual bool Reload( void ) { return false; } // The pulse pistol does not reload
 
 	bool	DualWieldOverridesSecondary() const { return false; }
@@ -717,8 +769,8 @@ public:
 	{
 		if ( GetOwner() && GetOwner()->IsPlayer() )
 		{
-			return 3.0f;
-		}
+		return 3.0f;
+	}
 
 		if (IsDualWielding() != NULL)
 			return 0.5f;
@@ -743,8 +795,9 @@ public:
 	// Allow specific unique activities for pulse pistol
 	virtual acttable_t *GetBackupActivityList() { return BaseClass::ActivityList(); }
 	virtual int				GetBackupActivityListCount() { return BaseClass::ActivityListCount(); }
-
+#ifndef CLIENT_DLL
 	DECLARE_ACTTABLE();
+#endif
 
 protected:
 	CHandle<CSprite>	m_hChargeSprite;
@@ -759,7 +812,7 @@ private:
 	float			m_flLastChargeTime;
 	float			m_flLastChargeSoundTime;
 };
-
+#ifndef CLIENT_DLL
 acttable_t	CWeaponPulsePistol::m_acttable[] =
 {
 	{ ACT_IDLE,						ACT_IDLE_PISTOL,				true },
@@ -785,10 +838,13 @@ acttable_t	CWeaponPulsePistol::m_acttable[] =
 };
 
 IMPLEMENT_ACTTABLE( CWeaponPulsePistol );
-
+#endif
 CWeaponPulsePistol::CWeaponPulsePistol()
 {
 	m_iClip2 = 0;
+#ifdef CLIENT_DLL
+	m_flLastCharge = 0.0f;
+#endif
 }
 
 //-----------------------------------------------------------------------------
@@ -797,9 +853,19 @@ CWeaponPulsePistol::CWeaponPulsePistol()
 void CWeaponPulsePistol::Activate( void )
 {
 	BaseClass::Activate();
-
+	/*
+#ifndef CLIENT_DLL
+	CBasePlayer *pPlayer = ToBasePlayer(GetOwner());
+	if (pPlayer && pPlayer->IsPredictingWeapons())
+		IPredictionSystem::SuppressHostEvents(pPlayer);
+#endif
 	// Charge up and fire attack
 	StartChargeEffects();
+#ifndef CLIENT_DLL
+	if (pPlayer && pPlayer->IsPredictingWeapons())
+		IPredictionSystem::SuppressHostEvents(NULL);
+#endif
+		*/
 }
 
 //-----------------------------------------------------------------------------
@@ -809,11 +875,13 @@ void CWeaponPulsePistol::Precache( void )
 {
 	PrecacheModel( "effects/fluttercore.vmt" );
 
+#ifndef CLIENT_DLL
 	// TEMP assets
 	// Until we know what the alt-fire is going to look like, let's just
 	// steal all the assets from these two NPCs.
 	UTIL_PrecacheOther( "npc_vortigaunt" );
 	UTIL_PrecacheOther( "npc_stalker" );
+#endif
 
 	BaseClass::Precache();
 }
@@ -919,6 +987,7 @@ void CWeaponPulsePistol::DryFire( void )
 // TODO Replace AE_WPN_INCREMENTAMMO with AE_SLIDERETURN in the model and remove this section.
 #define	AE_WPN_INCREMENTAMMO LAST_SHARED_ANIMEVENT + 79
 
+#ifndef CLIENT_DLL
 //-----------------------------------------------------------------------------
 // Purpose: Override AE_WPN_INCREMENTAMMO to make sure one pulse round is
 //		'chambered' and play the reload sound
@@ -944,7 +1013,7 @@ void CWeaponPulsePistol::Operator_HandleAnimEvent( animevent_t * pEvent, CBaseCo
 			vecShootDir = npc->GetActualShootTrajectory( vecShootOrigin );
 
 			FireNPCSecondaryAttack( pOperator, vecShootOrigin, vecShootDir );
-		}
+	}
 		break;
 	}
 
@@ -1019,7 +1088,7 @@ void CWeaponPulsePistol::FireNPCSecondaryAttack( CBaseCombatCharacter *pOperator
 	m_iClip1 = 0;
 }
 
-
+#endif
 //-----------------------------------------------------------------------------
 // Purpose: Recharge ammo before handling weapon deploy
 //-----------------------------------------------------------------------------
@@ -1122,17 +1191,18 @@ void CWeaponPulsePistol::MakeTracer( const Vector &vecTracerSrc, const trace_t &
 //-----------------------------------------------------------------------------
 void CWeaponPulsePistol::PrimaryAttack( void )
 {
+	//this fixes shooting effect sometimes missing when holding charge button to the end
+#if defined( CLIENT_DLL )
+	if ( prediction->InPrediction() && !prediction->IsFirstTimePredicted() )
+		return;
+#endif
+	ITEM_GRAB_PREDICTED_ATTACK_FIX
 	if (m_iClip1 < GetMinShotClip()) // Don't allow firing if we only have one shot left
 	{
 		DryFire();
 	}
 	else
 	{
-		// Only the player fires this way so we can cast
-		CBasePlayer *pPlayer = ToBasePlayer( GetOwner() );
-		if (!pPlayer)
-			return;
-
 		// Abort here to handle burst and auto fire modes
 		if ((UsesClipsForAmmo1() && m_iClip1 == 0) || (!UsesClipsForAmmo1() && !pPlayer->GetAmmoCount( m_iPrimaryAmmoType )))
 			return;
@@ -1181,7 +1251,9 @@ void CWeaponPulsePistol::PrimaryAttack( void )
 		m_iClip2 = 0;
 
 		m_iPrimaryAttacks++;
+#ifndef CLIENT_DLL
 		gamestats->Event_WeaponFired( pPlayer, true, GetClassname() );
+#endif
 
 		//int	bulletType = GetAmmoDef()->Index("AR2");
 
@@ -1190,7 +1262,8 @@ void CWeaponPulsePistol::PrimaryAttack( void )
 		info.m_iShots = iBulletsToFire;
 		info.m_vecSrc = pPlayer->Weapon_ShootPosition();
 		info.m_vecDirShooting = pPlayer->GetAutoaimVector( AUTOAIM_SCALE_DEFAULT );
-		info.m_vecSpread = pPlayer->GetAttackSpread(this);
+		CHL2_Player *pHLPlayer = dynamic_cast<CHL2_Player *> ( pPlayer );
+		info.m_vecSpread = pHLPlayer->GetAttackSpread( this );
 		info.m_flDistance = MAX_TRACE_LENGTH;
 		info.m_iAmmoType = m_iPrimaryAmmoType;
 		info.m_iTracerFreq = 1;
@@ -1200,9 +1273,9 @@ void CWeaponPulsePistol::PrimaryAttack( void )
 		AddViewKick();
 
 		DoMuzzleFlash();
-
+#ifndef CLIENT_DLL
 		CSoundEnt::InsertSound( SOUND_COMBAT, GetAbsOrigin(), SOUNDENT_VOLUME_MACHINEGUN, 0.2, pPlayer );
-
+#endif
 		if (!m_iClip1 && pPlayer->GetAmmoCount( m_iPrimaryAmmoType ) <= 0)
 		{
 			// HEV suit - indicate out of ammo condition
@@ -1211,16 +1284,17 @@ void CWeaponPulsePistol::PrimaryAttack( void )
 
 		SendWeaponAnim( GetPrimaryAttackActivity() );
 		pPlayer->SetAnimation( PLAYER_ATTACK1 );
-
+#ifndef CLIENT_DLL
 		// Register a muzzleflash for the AI
 		pPlayer->SetMuzzleFlashTime( gpGlobals->curtime + 0.5 );
-
+#endif
 		// Add to the accuracy penalty just like standard pistol
 		m_flAccuracyPenalty += PISTOL_ACCURACY_SHOT_PENALTY_TIME;
 
 		m_iPrimaryAttacks++;
+#ifndef CLIENT_DLL
 		gamestats->Event_WeaponFired( pPlayer, true, GetClassname() );
-
+#endif
 		m_flSoonestPrimaryAttack = gpGlobals->curtime + (IsDualWielding() ? PULSE_PISTOL_FASTEST_REFIRE_TIME * 0.5f : PULSE_PISTOL_FASTEST_REFIRE_TIME);
 		m_flNextPrimaryAttack = gpGlobals->curtime + PULSE_PISTOL_FASTEST_REFIRE_TIME;
 	}
@@ -1275,9 +1349,18 @@ void CWeaponPulsePistol::ChargeAttack( void )
 		m_flChargeRemainder = 0.0f;
 	}
 
+#ifndef CLIENT_DLL
+	CBasePlayer *pPlayer = ToBasePlayer( GetOwner() );
+	if ( pPlayer && pPlayer->IsPredictingWeapons() )
+		IPredictionSystem::SuppressHostEvents( pPlayer );
+#endif
 	// Display the charge sprite
 	StartChargeEffects();
 	SetChargeEffectBrightness( m_iClip2 );
+#ifndef CLIENT_DLL
+	if ( pPlayer && pPlayer->IsPredictingWeapons() )
+		IPredictionSystem::SuppressHostEvents( NULL );
+#endif
 }
 
 //-----------------------------------------------------------------------------
@@ -1333,7 +1416,11 @@ void CWeaponPulsePistol::DoMuzzleFlash( void )
 		return;
 
 	CEffectData data;
+#ifndef CLIENT_DLL
 	data.m_nEntIndex = pViewModel->entindex();
+#else
+	data.m_hEntity = pViewModel->entindex();
+#endif
 	data.m_nAttachmentIndex = 1;
 	data.m_flScale = 0.25f; // The pistol is much smaller than a Hunter-Chopper ( ._.)
 	DispatchEffect( "ChopperMuzzleFlash", data );
@@ -1362,27 +1449,40 @@ void CWeaponPulsePistol::StartChargeEffects()
 	//Create the charge glow
 	if (pOwner != NULL && m_hChargeSprite == NULL)
 	{
-		m_hChargeSprite = CSprite::SpriteCreate( "effects/fluttercore.vmt", GetAbsOrigin(), false );
 
-		m_hChargeSprite->SetAsTemporary();
-		m_hChargeSprite->SetAttachment( pOwner->GetViewModel(), 1 );
-		m_hChargeSprite->SetTransparency( kRenderTransAdd, 255, 255, 255, 255, kRenderFxNone );
-		m_hChargeSprite->SetBrightness( 0, 0.1f );
-		m_hChargeSprite->SetScale( 0.05f, 0.05f );
-		m_hChargeSprite->TurnOn();
-
-		if (IsDualWielding())
+		m_hChargeSprite = SPRITE_CREATE_PREDICTABLE( "effects/fluttercore.vmt", GetAbsOrigin(), false );
+		if ( m_hChargeSprite )
 		{
-			m_hChargeSprite2 = CSprite::SpriteCreate( "effects/fluttercore.vmt", GetAbsOrigin(), false );
+			m_hChargeSprite->SetOwnerEntity( pOwner );
+			m_hChargeSprite->SetPlayerSimulated( pOwner );
+#ifndef CLIENT_DLL
+			m_hChargeSprite->SetAsTemporary();
+#endif
+			m_hChargeSprite->SetAttachment( pOwner->GetViewModel(), 1 );
+			m_hChargeSprite->SetTransparency( kRenderTransAdd, 255, 255, 255, 255, kRenderFxNone );
+			m_hChargeSprite->SetBrightness( 0, 0.1f );
+			m_hChargeSprite->SetScale( 0.05f, 0.05f );
+			m_hChargeSprite->TurnOn();
 
-			m_hChargeSprite2->SetAsTemporary();
-			m_hChargeSprite2->SetAttachment( pOwner->GetViewModel(), 3 );
-			m_hChargeSprite2->SetTransparency( kRenderTransAdd, 255, 255, 255, 255, kRenderFxNone );
-			m_hChargeSprite2->SetBrightness( 0, 0.1f );
-			m_hChargeSprite2->SetScale( 0.05f, 0.05f );
-			m_hChargeSprite2->TurnOn();
-		}
+			if ( IsDualWielding() )
+			{
+				m_hChargeSprite2 = SPRITE_CREATE_PREDICTABLE( "effects/fluttercore.vmt", GetAbsOrigin(), false );
+				if ( m_hChargeSprite2 )
+				{
+					m_hChargeSprite->SetOwnerEntity( pOwner );
+					m_hChargeSprite->SetPlayerSimulated( pOwner );
+#ifndef CLIENT_DLL
+					m_hChargeSprite2->SetAsTemporary();
+#endif
+					m_hChargeSprite2->SetAttachment( pOwner->GetViewModel(), 3 );
+					m_hChargeSprite2->SetTransparency( kRenderTransAdd, 255, 255, 255, 255, kRenderFxNone );
+					m_hChargeSprite2->SetBrightness( 0, 0.1f );
+					m_hChargeSprite2->SetScale( 0.05f, 0.05f );
+					m_hChargeSprite2->TurnOn();
+				}
+			}
 	}
+}
 }
 
 //-----------------------------------------------------------------------------
@@ -1408,13 +1508,21 @@ void CWeaponPulsePistol::KillChargeEffects()
 {
 	if (m_hChargeSprite != NULL)
 	{
+#ifndef CLIENT_DLL
 		UTIL_Remove( m_hChargeSprite );
+#else
+		m_hChargeSprite->Remove();
+#endif
 		m_hChargeSprite = NULL;
 	}
 
 	if (m_hChargeSprite2 != NULL)
 	{
+#ifndef CLIENT_DLL
 		UTIL_Remove( m_hChargeSprite2 );
+#else
+		m_hChargeSprite2->Remove();
+#endif
 		m_hChargeSprite2 = NULL;
 	}
 }
@@ -1425,16 +1533,14 @@ void CWeaponPulsePistol::KillChargeEffects()
 //-----------------------------------------------------------------------------
 void CWeaponPulsePistol::SecondaryAttack()
 {
-	CBasePlayer *pPlayer  = ToBasePlayer( GetOwner() );
+	ITEM_GRAB_PREDICTED_ATTACK_FIX
 
 	float refireModifier = sv_pulse_lance_style.GetInt() == 1 ? 0.25 : 1;
 
-	if (pPlayer == NULL)
-		return;
-
 	//DoMuzzleFlash();
-
+#ifndef CLIENT_DLL
 	CSoundEnt::InsertSound( SOUND_COMBAT, GetAbsOrigin(), SOUNDENT_VOLUME_MACHINEGUN, 0.2, pPlayer );
+#endif
 
 	if (!m_iClip1 && pPlayer->GetAmmoCount( m_iPrimaryAmmoType ) <= 0)
 	{
@@ -1444,12 +1550,15 @@ void CWeaponPulsePistol::SecondaryAttack()
 
 	SendWeaponAnim( GetPrimaryAttackActivity() );
 	pPlayer->SetAnimation( PLAYER_ATTACK1 );
-
+#ifndef CLIENT_DLL
 	// Register a muzzleflash for the AI
 	pPlayer->SetMuzzleFlashTime( gpGlobals->curtime + 0.5 );
+#endif
 
 	m_iSecondaryAttacks++;
+#ifndef CLIENT_DLL
 	gamestats->Event_WeaponFired( pPlayer, true, GetClassname() );
+#endif
 
 	m_flNextSecondaryAttack = gpGlobals->curtime + ( PULSE_PISTOL_FASTEST_REFIRE_TIME * refireModifier );
 
@@ -1466,10 +1575,14 @@ void CWeaponPulsePistol::SecondaryAttack()
 
 	trace_t tr;
 
-	AI_TraceLine( vecSrc, vecSrc + (vecAim * maxRange), MASK_SHOT, this, COLLISION_GROUP_NONE, &tr );
-
+	UTIL_TraceLine( vecSrc, vecSrc + ( vecAim * maxRange ), MASK_SHOT, this, COLLISION_GROUP_NONE, &tr );
+#ifndef CLIENT_DLL
+	if ( pPlayer && pPlayer->IsPredictingWeapons() )
+		IPredictionSystem::SuppressHostEvents( pPlayer );
+#endif
 	// Check to store off our view model index
-	CBeam *pBeam = CBeam::BeamCreate( "sprites/laser.vmt", 2.0 );
+	CBeam *pBeam = CBeam::BeamCreatePredictable( __FILE__, __LINE__, false, "sprites/laser.vmt", 2.0, pPlayer );
+
 
 	if (pBeam != NULL)
 	{
@@ -1503,6 +1616,10 @@ void CWeaponPulsePistol::SecondaryAttack()
 
 	// Create a cover for the end of the beam
 	CreateBeamBlast( tr.endpos );
+#ifndef CLIENT_DLL
+	if ( pPlayer && pPlayer->IsPredictingWeapons() )
+		IPredictionSystem::SuppressHostEvents( NULL );
+#endif
 }
 
 //-----------------------------------------------------------------------------
@@ -1511,7 +1628,7 @@ void CWeaponPulsePistol::SecondaryAttack()
 //-----------------------------------------------------------------------------
 void CWeaponPulsePistol::CreateBeamBlast( const Vector &vecOrigin )
 {
-	CSprite *pBlastSprite = CSprite::SpriteCreate( "sprites/redglow1.vmt", GetAbsOrigin(), FALSE );
+	CSprite *pBlastSprite = SPRITE_CREATE_PREDICTABLE( "sprites/redglow1.vmt", GetAbsOrigin(), FALSE );
 	if (pBlastSprite != NULL)
 	{
 		pBlastSprite->SetTransparency( kRenderTransAddFrameBlend, 255, 255, 255, 255, kRenderFxNone );
@@ -1529,11 +1646,18 @@ void CWeaponPulsePistol::CreateBeamBlast( const Vector &vecOrigin )
 //-----------------------------------------------------------------------------
 //-----------------------------------------------------------------------------
 
-IMPLEMENT_SERVERCLASS_ST(CWeaponPulsePistol, DT_WeaponPulsePistol)
-END_SEND_TABLE()
+IMPLEMENT_NETWORKCLASS_ALIASED( WeaponPulsePistol, DT_WeaponPulsePistol )
 
-LINK_ENTITY_TO_CLASS( weapon_pulsepistol, CWeaponPulsePistol );
-PRECACHE_WEAPON_REGISTER( weapon_pulsepistol );
+BEGIN_NETWORK_TABLE( CWeaponPulsePistol, DT_WeaponPulsePistol )
+END_NETWORK_TABLE()
+
+#ifdef CLIENT_DLL
+BEGIN_PREDICTION_DATA( CWeaponPulsePistol )
+DEFINE_PRED_FIELD_TOL( m_flDrainRemainder, FIELD_FLOAT, FTYPEDESC_INSENDTABLE, TD_MSECTOLERANCE ),
+DEFINE_PRED_FIELD_TOL( m_flChargeRemainder, FIELD_FLOAT, FTYPEDESC_INSENDTABLE, TD_MSECTOLERANCE ),
+DEFINE_PRED_FIELD_TOL( m_flLastChargeTime, FIELD_FLOAT, FTYPEDESC_INSENDTABLE, TD_MSECTOLERANCE ),
+END_PREDICTION_DATA()
+#endif
 
 BEGIN_DATADESC( CWeaponPulsePistol )
 	DEFINE_FIELD( m_flLastChargeTime, FIELD_TIME ),
@@ -1541,4 +1665,115 @@ BEGIN_DATADESC( CWeaponPulsePistol )
 	DEFINE_FIELD( m_hChargeSprite, FIELD_EHANDLE ),
 	DEFINE_FIELD( m_hChargeSprite2, FIELD_EHANDLE ),
 END_DATADESC()
+
+LINK_ENTITY_TO_CLASS( weapon_pulsepistol, CWeaponPulsePistol );
+#endif
+
+#ifdef CLIENT_DLL
+//-----------------------------------------------------------------------------
+// Purpose:
+// Input  : updateType -
+//-----------------------------------------------------------------------------
+void C_WeaponPulsePistol::OnDataChanged( DataUpdateType_t updateType )
+{
+	BaseClass::OnDataChanged( updateType );
+
+	if ( m_iClip2 != 0 )
+	{
+		m_flLastCharge = (float)m_iClip2;
+	}
+}
+
+//-----------------------------------------------------------------------------
+// Purpose:
+//-----------------------------------------------------------------------------
+void C_WeaponPulsePistol::GetMuzzleFlashData( Color &clr, float &flDuration, float &flFOV )
+{
+	BaseClass::GetMuzzleFlashData( clr, flDuration, flFOV );
+
+	// Brighter based on charge
+	if ( m_flLastCharge > 0 )
+	{
+		extern ConVar r_muzzleflashlightfov;
+		float flPerc = GetLastChargePercent();
+
+		clr[3] += ( 127.9f * flPerc );	// Approach but never reach 128 due to size limit
+		flFOV += ( ( r_muzzleflashlightfov.GetFloat() - flFOV ) * flPerc );
+
+		m_flLastCharge = 0.0f;
+	}
+}
+
+//-----------------------------------------------------------------------------
+// Apply effects when the pulse pistol is charging
+//-----------------------------------------------------------------------------
+class CPulsePistolMaterialProxy : public CEntityMaterialProxy
+{
+public:
+	CPulsePistolMaterialProxy() { m_ChargeVar = NULL; }
+	virtual ~CPulsePistolMaterialProxy() {}
+	virtual bool Init( IMaterial *pMaterial, KeyValues *pKeyValues );
+	virtual void OnBind( C_BaseEntity *pEntity );
+	virtual IMaterial *GetMaterial();
+
+private:
+	IMaterialVar *m_ChargeVar;
+	//IMaterialVar *m_FullyChargedVar;
+};
+
+bool CPulsePistolMaterialProxy::Init( IMaterial *pMaterial, KeyValues *pKeyValues )
+{
+	bool foundAnyVar = false;
+	bool foundVar;
+
+	const char *pszChargeVar = pKeyValues->GetString( "outputCharge" );
+	m_ChargeVar = pMaterial->FindVar( pszChargeVar, &foundVar, true );
+	if ( foundVar )
+		foundAnyVar = true;
+
+	//const char *pszFullyChargedVar = pKeyValues->GetString( "outputFullyCharged" );
+	//m_FullyChargedVar = pMaterial->FindVar( pszFullyChargedVar, &foundVar, true );
+	//if (foundVar)
+	//	foundAnyVar = true;
+
+	return foundAnyVar;
+}
+
+void CPulsePistolMaterialProxy::OnBind( C_BaseEntity *pEnt )
+{
+	if ( !m_ChargeVar )
+		return;
+
+	C_WeaponPulsePistol *pPistol = NULL;
+	if ( pEnt->IsBaseCombatWeapon() )
+		pPistol = assert_cast<C_WeaponPulsePistol*>( pEnt );
+	else
+	{
+		C_BaseViewModel *pVM = dynamic_cast<C_BaseViewModel*>( pEnt );
+		if ( pVM )
+			pPistol = assert_cast<C_WeaponPulsePistol*>( pVM->GetOwningWeapon() );
+	}
+
+	if ( pPistol )
+	{
+		m_ChargeVar->SetFloatValue( pPistol->GetChargePercent() );
+
+		//m_FullyChargedVar->SetFloatValue( pPistol->m_iClip2 == flMaxCharge ? 1.0f : 0.0f );
+	}
+	else
+	{
+		m_ChargeVar->SetFloatValue( 0.0f );
+	}
+}
+
+IMaterial *CPulsePistolMaterialProxy::GetMaterial()
+{
+	if ( !m_ChargeVar )
+		return NULL;
+
+	return m_ChargeVar->GetOwningMaterial();
+}
+
+EXPOSE_INTERFACE( CPulsePistolMaterialProxy, IMaterialProxy, "PulsePistolCharge" IMATERIAL_PROXY_INTERFACE_VERSION );
+
 #endif

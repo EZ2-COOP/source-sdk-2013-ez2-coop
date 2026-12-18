@@ -80,7 +80,7 @@ const char *GetGameDescription()
 	if ( g_pGameRules ) // this function may be called before the world has spawned, and the game rules initialized
 		return g_pGameRules->GetGameDescription();
 	else
-		return "Half-Life 2";
+		return "EZ2 CoopMod";
 }
 
 //-----------------------------------------------------------------------------
@@ -139,16 +139,25 @@ void ClientGamePrecache( void )
 // called by ClientKill and DeadThink
 void respawn( CBaseEntity *pEdict, bool fCopyCorpse )
 {
+	CHL2_Player *pPlayer = (CHL2_Player*)( pEdict );
+
+	if ( pPlayer )
+	{
+		// respawn player
+		pPlayer->Spawn();
+	}
+	/*
 	if (gpGlobals->coop || gpGlobals->deathmatch)
 	{
+		CBasePlayer *pPlayer = (CBasePlayer*)pEdict;
 		if ( fCopyCorpse )
 		{
 			// make a copy of the dead body for appearances sake
-			((CHL2_Player *)pEdict)->CreateCorpse();
+			pPlayer->CreateCorpse();
 		}
 
 		// respawn player
-		pEdict->Spawn();
+		pPlayer->Spawn();
 	}
 #ifdef MAPBASE
 	else if (g_pGameRules->AllowSPRespawn())
@@ -169,6 +178,7 @@ void respawn( CBaseEntity *pEdict, bool fCopyCorpse )
 	{       // restart the entire server
 		engine->ServerCommand("reload\n");
 	}
+	*/
 }
 
 void GameStartFrame( void )

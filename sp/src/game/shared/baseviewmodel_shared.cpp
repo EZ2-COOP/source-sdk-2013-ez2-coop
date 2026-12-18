@@ -257,7 +257,7 @@ void CBaseViewModel::SetOwner( CBaseEntity *pEntity )
 	m_hOwner = pEntity;
 #if !defined( CLIENT_DLL )
 	// Make sure we're linked into hierarchy
-	//SetParent( pEntity );
+	SetParent( pEntity );
 #endif
 }
 

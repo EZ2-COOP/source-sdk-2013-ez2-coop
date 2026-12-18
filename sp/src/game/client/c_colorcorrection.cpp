@@ -37,9 +37,9 @@ IMPLEMENT_CLIENTCLASS_DT(C_ColorCorrection, DT_ColorCorrection, CColorCorrection
 #ifdef MAPBASE // From Alien Swarm SDK
 	RecvPropBool(   RECVINFO(m_bMaster) ),
 	RecvPropBool(   RECVINFO(m_bClientSide) ),
-	RecvPropBool(	RECVINFO(m_bExclusive) )
+	RecvPropBool(	RECVINFO( m_bExclusive ) ),
 #endif
-
+	RecvPropEHandle( RECVINFO( m_hTargetHandle ) )
 END_RECV_TABLE()
 
 
@@ -94,6 +94,9 @@ bool C_ColorCorrection::IsClientSide() const
 void C_ColorCorrection::OnDataChanged(DataUpdateType_t updateType)
 {
 	BaseClass::OnDataChanged( updateType );
+
+	if ( m_hTargetHandle.IsValid() && m_hTargetHandle != C_BasePlayer::GetLocalPlayer() )
+		return;
 
 	if ( updateType == DATA_UPDATE_CREATED )
 	{

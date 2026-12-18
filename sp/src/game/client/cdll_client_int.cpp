@@ -52,6 +52,7 @@
 #include "gamestringpool.h"
 #include "c_user_message_register.h"
 #include "IGameUIFuncs.h"
+#include "coop_contentmount.h"
 #include "saverestoretypes.h"
 #include "saverestore.h"
 #include "physics_saverestore.h"
@@ -924,6 +925,9 @@ int CHLClient::Init( CreateInterfaceFn appSystemFactory, CreateInterfaceFn physi
 
 #ifndef NO_STEAM
 	ClientSteamContext().Activate();
+
+	// Mount the Steam apps listed in gameinfo.txt
+	CoopContentMount_Mount();
 
 #ifdef STEAM_INPUT
 	//g_pSteamInput = (ISource2013SteamInput*)appSystemFactory( SOURCE2013STEAMINPUT_INTERFACE_VERSION, NULL );
