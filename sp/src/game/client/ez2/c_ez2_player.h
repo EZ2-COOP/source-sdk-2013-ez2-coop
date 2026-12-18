@@ -5,6 +5,7 @@
 #endif
 
 #include "c_basehlplayer.h"
+#include "npcevent.h"
 
 class C_PointDetonatable : public C_BaseEntity
 {

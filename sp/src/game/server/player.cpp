@@ -73,6 +73,7 @@
 #include "dt_utlvector_send.h"
 #include "vote_controller.h"
 #include "ai_speech.h"
+#include "coopmanager.h"
 
 #if defined USES_ECON_ITEMS
 #include "econ_wearable.h"
@@ -172,6 +173,7 @@ extern CServerGameDLL g_ServerGameDLL;
 #define VPHYS_MAX_DISTSQR		(VPHYS_MAX_DISTANCE*VPHYS_MAX_DISTANCE)
 #define VPHYS_MAX_VELSQR		(VPHYS_MAX_VEL*VPHYS_MAX_VEL)
 
+#define COLLISION_GROUP_PLAYER_MOVEMENT PlayerCollisionDisabled() ? COLLISION_GROUP_PLAYER_MOVEMENT_ALT : COLLISION_GROUP_PLAYER_MOVEMENT
 
 extern bool		g_fDrawLines;
 int				gEvilImpulse101;
@@ -899,26 +901,24 @@ int CBasePlayer::ShouldTransmit( const CCheckTransmitInfo *pInfo )
 }
 
 
-bool CBasePlayer::WantsLagCompensationOnEntity( const CBasePlayer *pPlayer, const CUserCmd *pCmd, const CBitVec<MAX_EDICTS> *pEntityTransmitBits ) const
+bool CBasePlayer::WantsLagCompensationOnEntity( const CBaseEntity *pEntity, const CUserCmd *pCmd, const CBitVec<MAX_EDICTS> *pEntityTransmitBits ) const
 {
-	//Tony; only check teams in teamplay
-	if ( gpGlobals->teamplay )
-	{
-		// Team members shouldn't be adjusted unless friendly fire is on.
-		if ( !friendlyfire.GetInt() && pPlayer->GetTeamNumber() == GetTeamNumber() )
-			return false;
-	}
-
 	// If this entity hasn't been transmitted to us and acked, then don't bother lag compensating it.
-	if ( pEntityTransmitBits && !pEntityTransmitBits->Get( pPlayer->entindex() ) )
+	if (pEntityTransmitBits && !pEntityTransmitBits->Get(pEntity->entindex()))
 		return false;
 
 	const Vector &vMyOrigin = GetAbsOrigin();
-	const Vector &vHisOrigin = pPlayer->GetAbsOrigin();
+	const Vector &vHisOrigin = pEntity->GetAbsOrigin();
 
 	// get max distance player could have moved within max lag compensation time, 
 	// multiply by 1.5 to to avoid "dead zones"  (sqrt(2) would be the exact value)
-	float maxDistance = 1.5 * pPlayer->MaxSpeed() * sv_maxunlag.GetFloat();
+	float maxspeed;
+	CBasePlayer *pPlayer = ToBasePlayer((CBaseEntity*)pEntity);
+	if (pPlayer)
+		maxspeed = pPlayer->MaxSpeed();
+	else
+		maxspeed = 600;
+	float maxDistance = 1.5 * maxspeed * sv_maxunlag.GetFloat();
 
 	// If the player is within this distance, lag compensate them in case they're running past us.
 	if ( vHisOrigin.DistTo( vMyOrigin ) < maxDistance )
@@ -4673,7 +4673,7 @@ void FixPlayerCrouchStuck( CBasePlayer *pPlayer )
 	for ( i = 0; i < 18; i++ )
 	{
 		UTIL_TraceHull( pPlayer->GetAbsOrigin(), pPlayer->GetAbsOrigin(), 
-			VEC_DUCK_HULL_MIN, VEC_DUCK_HULL_MAX, MASK_PLAYERSOLID, pPlayer, COLLISION_GROUP_PLAYER_MOVEMENT, &trace );
+			VEC_DUCK_HULL_MIN, VEC_DUCK_HULL_MAX, MASK_PLAYERSOLID, pPlayer, pPlayer->COLLISION_GROUP_PLAYER_MOVEMENT, &trace );
 		if ( trace.startsolid )
 		{
 			Vector origin = pPlayer->GetAbsOrigin();
@@ -4689,7 +4689,7 @@ void FixPlayerCrouchStuck( CBasePlayer *pPlayer )
 	for ( i = 0; i < 18; i++ )
 	{
 		UTIL_TraceHull( pPlayer->GetAbsOrigin(), pPlayer->GetAbsOrigin(), 
-			VEC_DUCK_HULL_MIN, VEC_DUCK_HULL_MAX, MASK_PLAYERSOLID, pPlayer, COLLISION_GROUP_PLAYER_MOVEMENT, &trace );
+			VEC_DUCK_HULL_MIN, VEC_DUCK_HULL_MAX, MASK_PLAYERSOLID, pPlayer, pPlayer->COLLISION_GROUP_PLAYER_MOVEMENT, &trace);
 		if ( trace.startsolid )
 		{
 			Vector origin = pPlayer->GetAbsOrigin();
@@ -5085,6 +5085,28 @@ CBaseEntity *CBasePlayer::EntSelectSpawnPoint()
 
 	player = edict();
 
+	//try to spawn on alive player if any
+	for (int i = 1; i <= gpGlobals->maxClients; i++)
+	{
+		CBasePlayer *pPlayer = UTIL_PlayerByIndex(i);
+		if (!pPlayer || pPlayer->edict() == player || !pPlayer->IsAlive())
+			continue;
+		pSpot = pPlayer;
+		goto ReturnSpot;
+	}
+
+	//get checkpoint from coop manager
+	CBaseEntity *pEntity = gEntList.FindEntityByClassname(NULL, "coop_manager");
+	if (pEntity)
+	{
+		CCoopManager *pCoopMngr = (CCoopManager *)pEntity;
+		if (pCoopMngr->IsSpawnSet())
+		{
+			pSpot = pCoopMngr->GetSpawnSpot();
+			goto ReturnSpot;
+		}
+	}
+
 // choose a info_player_deathmatch point
 	if (g_pGameRules->IsCoOp())
 	{
@@ -5237,7 +5259,6 @@ void CBasePlayer::Spawn( void )
 
 	//Tony; make sure tonemap params is cleared.
 	ClearTonemapParams();
-
 	SetClassname( "player" );
 
 	// Shared spawning code..
@@ -5346,6 +5367,7 @@ void CBasePlayer::Spawn( void )
 	enginesound->SetPlayerDSP( user, 0, false );
 
 	CreateViewModel();
+	CreateViewModel(2);
 #ifdef MAPBASE
 	CreateHandModel();
 #endif
@@ -6063,13 +6085,15 @@ CBaseEntity	*CBasePlayer::GiveNamedItem( const char *pszName, int iSubType )
 		return NULL;
 	}
 
-	pent->SetLocalOrigin( GetLocalOrigin() );
+	pent->SetLocalOrigin(GetLocalOrigin());
 	pent->AddSpawnFlags( SF_NORESPAWN );
+	pent->AddSpawnFlags(SF_WEAPON_ALWAYS_TOUCHABLE);
 
 	CBaseCombatWeapon *pWeapon = dynamic_cast<CBaseCombatWeapon*>( (CBaseEntity*)pent );
 	if ( pWeapon )
 	{
 		pWeapon->SetSubType( iSubType );
+		pWeapon->m_eForcedPickup = this;
 	}
 
 	DispatchSpawn( pent );
@@ -7118,7 +7142,7 @@ extern bool UTIL_ItemCanBeTouchedByPlayer( CBaseEntity *pItem, CBasePlayer *pPla
 // Input  : pWeapon - the weapon that the player bumped into.
 // Output : Returns true if player picked up the weapon
 //-----------------------------------------------------------------------------
-bool CBasePlayer::BumpWeapon( CBaseCombatWeapon *pWeapon )
+bool CBasePlayer::BumpWeapon( CBaseCombatWeapon *pWeapon)
 {
 	CBaseCombatCharacter *pOwner = pWeapon->GetOwner();
 
@@ -7148,7 +7172,7 @@ bool CBasePlayer::BumpWeapon( CBaseCombatWeapon *pWeapon )
 #ifdef MAPBASE
 		if( (pWeapon->FVisible( this, MASK_SOLID ) == false && !(GetFlags() & FL_NOTARGET)) && !HasSpawnFlags(SF_WEAPON_ALWAYS_TOUCHABLE) )
 #else
-		if( pWeapon->FVisible( this, MASK_SOLID ) == false && !(GetFlags() & FL_NOTARGET) )
+		if (pWeapon->FVisible(this, MASK_SOLID) == false && !(GetFlags() & FL_NOTARGET))
 #endif
 			return false;
 	}

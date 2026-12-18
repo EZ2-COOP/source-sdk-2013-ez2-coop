@@ -103,6 +103,8 @@ public:
 
 	virtual void	MakeTracer( const Vector &vecTracerSrc, const trace_t &tr, int iTracerType );
 
+	virtual void			DoImpactEffect(trace_t &tr, int nDamageType);
+
 	virtual void	GetToolRecordingState( KeyValues *msg );
 
 	virtual float GetPlayerMaxSpeed();
@@ -324,6 +326,7 @@ public:
 
 	// Vehicles...
 	IClientVehicle			*GetVehicle();
+	CBaseEntity			*GetVehicleEntity() { return m_hVehicle.Get(); };
 
 	bool			IsInAVehicle() const	{ return ( NULL != m_hVehicle.Get() ) ? true : false; }
 	virtual void	SetVehicleRole( int nRole );
@@ -671,6 +674,8 @@ private:
 
 protected:
 	virtual bool IsDucked( void ) const { return m_Local.m_bDucked; }
+	virtual bool IsHoldingItem(void) const { return m_Local.m_bHoldingItem; }
+	virtual bool PlayerCollisionDisabled(void) const { return m_Local.m_bPlayerCollisionDisabled; }
 	virtual bool IsDucking( void ) const { return m_Local.m_bDucking; }
 	virtual float GetFallVelocity( void ) { return m_Local.m_flFallVelocity; }
 	void ForceSetupBonesAtTimeFakeInterpolation( matrix3x4_t *pBonesOut, float curtimeOffset );

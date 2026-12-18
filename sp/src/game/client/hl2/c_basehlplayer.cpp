@@ -11,6 +11,10 @@
 #include "c_ai_basenpc.h"
 #include "in_buttons.h"
 #include "collisionutils.h"
+#include "c_basehlcombatweapon.h"
+#include "eventlist.h"
+#include "gamestringpool.h"
+#include "view.h"
 #ifdef EZ2
 #include "view_scene.h"
 #include "viewrender.h"
@@ -31,10 +35,12 @@ extern ConVar sensitivity;
 
 ConVar cl_npc_speedmod_intime( "cl_npc_speedmod_intime", "0.25", FCVAR_CLIENTDLL | FCVAR_ARCHIVE );
 ConVar cl_npc_speedmod_outtime( "cl_npc_speedmod_outtime", "1.5", FCVAR_CLIENTDLL | FCVAR_ARCHIVE );
+static ConVar cl_playermodel("cl_playermodel", "models/bad_cop.mdl", FCVAR_USERINFO | FCVAR_ARCHIVE | FCVAR_SERVER_CAN_EXECUTE, "Default Player Model");
 
 IMPLEMENT_CLIENTCLASS_DT(C_BaseHLPlayer, DT_HL2_Player, CHL2_Player)
 	RecvPropDataTable( RECVINFO_DT(m_HL2Local),0, &REFERENCE_RECV_TABLE(DT_HL2Local) ),
 	RecvPropBool( RECVINFO( m_fIsSprinting ) ),
+	RecvPropEHandle(RECVINFO(m_hRagdoll)),
 #ifdef MAPBASE
 	RecvPropInt( RECVINFO( m_nProtagonistIndex ) ),
 #endif
@@ -53,7 +59,7 @@ BEGIN_PREDICTION_DATA( C_BaseHLPlayer )
 END_PREDICTION_DATA()
 
 // link to the correct class.
-#if !defined ( HL2MP ) && !defined ( PORTAL )
+#if !defined ( EZ2MP ) && !defined ( PORTAL )
 LINK_ENTITY_TO_CLASS( player, C_BaseHLPlayer );
 #endif
 
@@ -85,6 +91,11 @@ C_BaseHLPlayer::C_BaseHLPlayer()
 	m_flZoomRate		= 0.0f;
 	m_flZoomStartTime	= 0.0f;
 	m_flSpeedMod		= cl_forwardspeed.GetFloat();
+	m_iIDEntIndex = 0;
+
+	// Player models have hand and foot IK which isn't set up for networked players,
+	// stretching limbs toward the world origin (C_HL2MP_Player does the same)
+	m_EntClientFlags |= ENTCLIENTFLAG_DONTUSEIK;
 
 #ifdef MAPBASE
 	ConVarRef scissor("r_flashlightscissor");
@@ -114,6 +125,48 @@ void C_BaseHLPlayer::OnDataChanged( DataUpdateType_t updateType )
 #endif
 
 	BaseClass::OnDataChanged( updateType );
+}
+
+void C_BaseHLPlayer::ClientThink()
+{
+	BaseClass::ClientThink();
+
+	UpdateIDTarget();
+}
+
+int C_BaseHLPlayer::GetIDTarget() const
+{
+	return m_iIDEntIndex;
+}
+
+void C_BaseHLPlayer::UpdateIDTarget()
+{
+	if (!IsLocalPlayer())
+		return;
+
+	// Clear old target and find a new one
+	m_iIDEntIndex = 0;
+
+	// don't show IDs in chase spec mode
+	if (GetObserverMode() == OBS_MODE_CHASE ||
+		GetObserverMode() == OBS_MODE_DEATHCAM)
+		return;
+
+	trace_t tr;
+	Vector vecStart, vecEnd;
+	VectorMA(MainViewOrigin(), 1500, MainViewForward(), vecEnd);
+	VectorMA(MainViewOrigin(), 10, MainViewForward(), vecStart);
+	UTIL_TraceLine(vecStart, vecEnd, MASK_SOLID, this, COLLISION_GROUP_NONE, &tr);
+
+	if (!tr.startsolid && tr.DidHitNonWorldEntity())
+	{
+		C_BaseEntity *pEntity = tr.m_pEnt;
+
+		if (pEntity && (pEntity != this))
+		{
+			m_iIDEntIndex = pEntity->entindex();
+		}
+	}
 }
 
 //-----------------------------------------------------------------------------
@@ -146,7 +199,8 @@ float C_BaseHLPlayer::GetFOV()
 	float flFOVOffset = BaseClass::GetFOV() + GetZoom();
 
 	// Clamp FOV in MP
-	int min_fov = ( gpGlobals->maxClients == 1 ) ? 5 : default_fov.GetInt();
+	//don't
+	int min_fov = 5;
 	
 	// Don't let it go too low
 	flFOVOffset = MAX( min_fov, flFOVOffset );
@@ -179,6 +233,203 @@ float C_BaseHLPlayer::GetZoom( void )
 	}
 
 	return fFOV;
+}
+
+
+Vector C_BaseHLPlayer::GetAttackSpread(CBaseCombatWeapon *pWeapon, CBaseEntity *pTarget)
+{
+	if (pWeapon)
+		return pWeapon->GetBulletSpread(WEAPON_PROFICIENCY_PERFECT);
+
+	return VECTOR_CONE_15DEGREES;
+}
+ConVar sv_player_kick_default_modelname("sv_player_kick_default_modelname", "models/weapons/ez2/v_kick.mdl", FCVAR_REPLICATED, "Default filename of model to use for kick animation - can be overridden in map");
+void C_BaseHLPlayer::Precache(void)
+{
+	BaseClass::Precache();
+
+	if (m_LegModelName == NULL_STRING)
+	{
+		m_LegModelName = AllocPooledString(sv_player_kick_default_modelname.GetString());
+	}
+}
+ConVar sv_player_kick_attack_enabled("sv_player_kick_attack_enabled", "1", FCVAR_REPLICATED);
+void C_BaseHLPlayer::HandleKickAttack()
+{
+	if (!sv_player_kick_attack_enabled.GetBool() && !IsInAVehicle())
+		return;
+
+	// Door kick!
+	if (gpGlobals->curtime >= m_flNextAttack && gpGlobals->curtime >= m_flNextKickAttack && !IsInAVehicle() && m_nButtons & IN_ATTACK3)
+	{
+		// Viewpunch
+		QAngle punchAng;
+		punchAng.x = random->RandomFloat(2.0f, 3.0f);
+		punchAng.y = random->RandomFloat(-3.0f, -2.0f);
+		punchAng.z = 0.0f;
+		ViewPunch(punchAng);
+
+		// Prevent all attacks for 1 second
+		m_flNextKickAttack = gpGlobals->curtime + 1.0f;
+		CBaseCombatWeapon * pWeapon = GetActiveWeapon();
+		if (pWeapon)
+		{
+			pWeapon->m_flNextPrimaryAttack = MAX(GetActiveWeapon()->m_flNextPrimaryAttack.Get(), m_flNextKickAttack);
+			pWeapon->m_flNextSecondaryAttack = MAX(GetActiveWeapon()->m_flNextSecondaryAttack.Get(), m_flNextKickAttack);
+
+			CBaseHLCombatWeapon * pHLWeapon = dynamic_cast<CBaseHLCombatWeapon *>(pWeapon);
+
+			// Lower the weapon if possible
+			if (pHLWeapon)
+			{
+				if (pHLWeapon->CanLower() && !pHLWeapon->WeaponShouldBeLowered())
+				{
+					pHLWeapon->Lower();
+					m_bKickWeaponLowered = true;
+				}
+			}
+		}
+
+		EmitSound("EZ2Player.KickSwing");
+
+		StartKickAnimation();
+	}
+	else if (m_bKickWeaponLowered && gpGlobals->curtime <= m_flNextKickAttack)
+	{
+		CBaseHLCombatWeapon * pHLWeapon = dynamic_cast<CBaseHLCombatWeapon *>(GetActiveWeapon());
+
+		// Lower the weapon if possible
+		if (pHLWeapon && pHLWeapon->m_flNextPrimaryAttack <= gpGlobals->curtime)
+		{
+			pHLWeapon->Ready();
+			m_bKickWeaponLowered = false;
+		}
+	}
+}
+
+// Should these be separate from g_bludgeonMins and g_bludgeonMaxs in basebludgeonweapon?
+#define KICK_HULL_DIM		16
+static const Vector g_kickMins(-KICK_HULL_DIM, -KICK_HULL_DIM, -KICK_HULL_DIM);
+static const Vector g_kickMaxs(KICK_HULL_DIM, KICK_HULL_DIM, KICK_HULL_DIM);
+
+void C_BaseHLPlayer::TraceKickAttack(CBaseEntity* pKickedEntity)
+{
+	Vector vecSrc = GetFlags() & FL_DUCKING ? EyePosition() : EyePosition() - Vector(0, 0, 32);
+	Vector vecAim = BaseClass::GetAutoaimVector(AUTOAIM_SCALE_DEFAULT);
+	Vector vecEnd = EyePosition() + (vecAim * 80);
+
+	trace_t tr;
+
+	UTIL_TraceLine(vecSrc, vecEnd, MASK_SHOT_HULL, this, COLLISION_GROUP_NONE, &tr);
+
+	// If the ray trace didn't hit anything, use a hull trace based on bludgeon weapons
+	if (tr.fraction == 1.0)
+	{
+		float bludgeonHullRadius = 1.732f * KICK_HULL_DIM;  // hull is +/- 16, so use cuberoot of 2 to determine how big the hull is from center to the corner point
+		// Back off by hull "radius"
+		vecEnd -= vecAim * bludgeonHullRadius;
+
+		UTIL_TraceHull(vecSrc, vecEnd, g_kickMins, g_kickMaxs, MASK_SHOT_HULL, this, COLLISION_GROUP_NONE, &tr);
+		if (tr.fraction < 1.0 && tr.m_pEnt)
+		{
+			Vector vecToTarget = tr.m_pEnt->GetAbsOrigin() - vecSrc;
+			VectorNormalize(vecToTarget);
+
+			float dot = vecToTarget.Dot(vecAim);
+
+			// YWB:  Make sure they are sort of facing the guy at least...
+			if (dot < 0.70721f)
+			{
+				// Force amiss
+				tr.fraction = 1.0f;
+			}
+		}
+	}
+
+	if (pKickedEntity == NULL)
+	{
+		pKickedEntity = tr.m_pEnt;
+	}
+
+	if (pKickedEntity != NULL)
+	{
+		EmitSound("EZ2Player.KickHit");
+	}
+	else
+	{
+		EmitSound("EZ2Player.KickMiss");
+	}
+}
+
+void C_BaseHLPlayer::StartKickAnimation(void)
+{
+	/*
+	MDLCACHE_CRITICAL_SECTION();
+	CBaseViewModel *vm = GetViewModel(2);
+	if (vm == NULL)
+	{
+		//CreateViewModel(2);
+		vm = GetViewModel(2);
+	}
+
+	if (vm)
+	{
+		vm->SetWeaponModel(STRING(m_LegModelName), NULL);
+
+		int	idealSequence = vm->SelectWeightedSequence(ACT_VM_PRIMARYATTACK);
+
+		if (idealSequence >= 0)
+		{
+			vm->SetSequence(idealSequence);
+			vm->SetPlaybackRate(1.0f);
+		}
+	}
+	SetAnimation(PLAYER_KICK);
+	*/
+}
+
+void C_BaseHLPlayer::HandleKickAnimation(void)
+{
+	/*
+	CBaseViewModel *pVM = GetViewModel(2);
+
+	if (pVM)
+	{
+		pVM->SetPlaybackRate(1.0f);
+		pVM->StudioFrameAdvance();
+		//pVM->DispatchAnimEvents(this);
+		if (pVM->IsSequenceFinished())
+		{
+			pVM->SetPlaybackRate(0.0f);
+
+			// Destroy the kick viewmodel. 
+			// This should prevent the kick animation from firing off after level transitions.
+			//pVM->SUB_Remove();
+		}
+	}
+	*/
+}
+
+void C_BaseHLPlayer::ItemPostFrame()
+{
+	/*
+#ifdef EZ2
+	HandleKickAttack();
+#endif
+	*/
+
+	BaseClass::ItemPostFrame();
+
+}
+
+void C_BaseHLPlayer::HandleAnimEvent(animevent_t *pEvent)
+{
+	/*
+	if (pEvent->event == AE_KICKATTACK)
+	{
+		TraceKickAttack();
+	}
+	*/
 }
 
 //-----------------------------------------------------------------------------
@@ -215,6 +466,24 @@ int C_BaseHLPlayer::DrawModel( int flags )
 	SetLocalAngles( saveAngles );
 
 	return iret;
+}
+
+bool C_BaseHLPlayer::ShouldDraw(void)
+{
+	// If we're dead, our ragdoll will be drawn for us instead.
+	if (!IsAlive())
+		return false;
+
+	//	if( GetTeamNumber() == TEAM_SPECTATOR )
+	//		return false;
+
+	if (IsLocalPlayer() && IsRagdoll())
+		return true;
+
+	if (IsRagdoll())
+		return false;
+
+	return BaseClass::ShouldDraw();
 }
 
 //-----------------------------------------------------------------------------
@@ -824,3 +1093,295 @@ CStudioHdr *C_BaseHLPlayer::OnNewModel()
 }
 #endif
 
+C_BaseAnimating *C_BaseHLPlayer::BecomeRagdollOnClient()
+{
+	// Let the C_CSRagdoll entity do this.
+	// m_builtRagdoll = true;
+	return NULL;
+}
+
+IRagdoll* C_BaseHLPlayer::GetRepresentativeRagdoll() const
+{
+	if (m_hRagdoll.Get())
+	{
+		C_EZ2MPRagdoll *pRagdoll = (C_EZ2MPRagdoll*)m_hRagdoll.Get();
+
+		return pRagdoll->GetIRagdoll();
+	}
+	else
+	{
+		return NULL;
+	}
+}
+
+IMPLEMENT_CLIENTCLASS_DT_NOBASE(C_EZ2MPRagdoll, DT_EZ2MPRagdoll, CEZ2MPRagdoll)
+RecvPropVector(RECVINFO(m_vecRagdollOrigin)),
+RecvPropEHandle(RECVINFO(m_hPlayer)),
+RecvPropInt(RECVINFO(m_nModelIndex)),
+RecvPropInt(RECVINFO(m_nForceBone)),
+RecvPropVector(RECVINFO(m_vecForce)),
+RecvPropVector(RECVINFO(m_vecRagdollVelocity))
+END_RECV_TABLE()
+
+
+
+C_EZ2MPRagdoll::C_EZ2MPRagdoll()
+{
+
+}
+
+C_EZ2MPRagdoll::~C_EZ2MPRagdoll()
+{
+	PhysCleanupFrictionSounds(this);
+
+	if (m_hPlayer)
+	{
+		m_hPlayer->CreateModelInstance();
+	}
+}
+
+void C_EZ2MPRagdoll::Interp_Copy(C_BaseAnimatingOverlay *pSourceEntity)
+{
+	if (!pSourceEntity)
+		return;
+
+	VarMapping_t *pSrc = pSourceEntity->GetVarMapping();
+	VarMapping_t *pDest = GetVarMapping();
+
+	// Find all the VarMapEntry_t's that represent the same variable.
+	for (int i = 0; i < pDest->m_Entries.Count(); i++)
+	{
+		VarMapEntry_t *pDestEntry = &pDest->m_Entries[i];
+		const char *pszName = pDestEntry->watcher->GetDebugName();
+		for (int j = 0; j < pSrc->m_Entries.Count(); j++)
+		{
+			VarMapEntry_t *pSrcEntry = &pSrc->m_Entries[j];
+			if (!Q_strcmp(pSrcEntry->watcher->GetDebugName(), pszName))
+			{
+				pDestEntry->watcher->Copy(pSrcEntry->watcher);
+				break;
+			}
+		}
+	}
+}
+
+void C_EZ2MPRagdoll::ImpactTrace(trace_t *pTrace, int iDamageType, const char *pCustomImpactName)
+{
+	IPhysicsObject *pPhysicsObject = VPhysicsGetObject();
+
+	if (!pPhysicsObject)
+		return;
+
+	Vector dir = pTrace->endpos - pTrace->startpos;
+
+	if (iDamageType == DMG_BLAST)
+	{
+		dir *= 4000;  // adjust impact strenght
+
+		// apply force at object mass center
+		pPhysicsObject->ApplyForceCenter(dir);
+	}
+	else
+	{
+		Vector hitpos;
+
+		VectorMA(pTrace->startpos, pTrace->fraction, dir, hitpos);
+		VectorNormalize(dir);
+
+		dir *= 4000;  // adjust impact strenght
+
+		// apply force where we hit it
+		pPhysicsObject->ApplyForceOffset(dir, hitpos);
+
+		// Blood spray!
+		//		FX_CS_BloodSpray( hitpos, dir, 10 );
+	}
+
+	m_pRagdoll->ResetRagdollSleepAfterTime();
+}
+
+void C_BaseHLPlayer::CalcView(Vector &eyeOrigin, QAngle &eyeAngles, float &zNear, float &zFar, float &fov)
+{
+	if (m_lifeState != LIFE_ALIVE && !IsObserver())
+	{
+		Vector origin = EyePosition();
+
+		IRagdoll *pRagdoll = GetRepresentativeRagdoll();
+
+		if (pRagdoll)
+		{
+			origin = pRagdoll->GetRagdollOrigin();
+			origin.z += VEC_DEAD_VIEWHEIGHT_SCALED(this).z; // look over ragdoll, not through
+		}
+
+		BaseClass::CalcView(eyeOrigin, eyeAngles, zNear, zFar, fov);
+
+		eyeOrigin = origin;
+
+		Vector vForward;
+		AngleVectors(eyeAngles, &vForward);
+
+		VectorNormalize(vForward);
+		VectorMA(origin, -CHASE_CAM_DISTANCE_MAX, vForward, eyeOrigin);
+
+		Vector WALL_MIN(-WALL_OFFSET, -WALL_OFFSET, -WALL_OFFSET);
+		Vector WALL_MAX(WALL_OFFSET, WALL_OFFSET, WALL_OFFSET);
+
+		trace_t trace; // clip against world
+		C_BaseEntity::PushEnableAbsRecomputations(false); // HACK don't recompute positions while doing RayTrace
+		UTIL_TraceHull(origin, eyeOrigin, WALL_MIN, WALL_MAX, MASK_SOLID_BRUSHONLY, this, COLLISION_GROUP_NONE, &trace);
+		C_BaseEntity::PopEnableAbsRecomputations();
+
+		if (trace.fraction < 1.0)
+		{
+			eyeOrigin = trace.endpos;
+		}
+
+		return;
+	}
+
+	BaseClass::CalcView(eyeOrigin, eyeAngles, zNear, zFar, fov);
+}
+
+
+void C_EZ2MPRagdoll::CreateEZ2MPRagdoll(void)
+{
+	// First, initialize all our data. If we have the player's entity on our client,
+	// then we can make ourselves start out exactly where the player is.
+	C_BaseHLPlayer *pPlayer = dynamic_cast< C_BaseHLPlayer* >(m_hPlayer.Get());
+
+	if (pPlayer && !pPlayer->IsDormant())
+	{
+		// move my current model instance to the ragdoll's so decals are preserved.
+		pPlayer->SnatchModelInstance(this);
+
+		VarMapping_t *varMap = GetVarMapping();
+
+		// Copy all the interpolated vars from the player entity.
+		// The entity uses the interpolated history to get bone velocity.
+		bool bRemotePlayer = (pPlayer != C_BasePlayer::GetLocalPlayer());
+		if (bRemotePlayer)
+		{
+			Interp_Copy(pPlayer);
+
+			SetAbsAngles(pPlayer->GetRenderAngles());
+			GetRotationInterpolator().Reset();
+
+			m_flAnimTime = pPlayer->m_flAnimTime;
+			SetSequence(pPlayer->GetSequence());
+			m_flPlaybackRate = pPlayer->GetPlaybackRate();
+		}
+		else
+		{
+			// This is the local player, so set them in a default
+			// pose and slam their velocity, angles and origin
+			SetAbsOrigin(m_vecRagdollOrigin);
+
+			SetAbsAngles(pPlayer->GetRenderAngles());
+
+			SetAbsVelocity(m_vecRagdollVelocity);
+
+			int iSeq = pPlayer->GetSequence();
+			if (iSeq == -1)
+			{
+				Assert(false);	// missing walk_lower?
+				iSeq = 0;
+			}
+
+			SetSequence(iSeq);	// walk_lower, basic pose
+			SetCycle(0.0);
+
+			Interp_Reset(varMap);
+		}
+	}
+	else
+	{
+		// overwrite network origin so later interpolation will
+		// use this position
+		SetNetworkOrigin(m_vecRagdollOrigin);
+
+		SetAbsOrigin(m_vecRagdollOrigin);
+		SetAbsVelocity(m_vecRagdollVelocity);
+
+		Interp_Reset(GetVarMapping());
+
+	}
+
+	SetModelIndex(m_nModelIndex);
+
+	// Make us a ragdoll..
+	m_nRenderFX = kRenderFxRagdoll;
+
+	matrix3x4_t boneDelta0[MAXSTUDIOBONES];
+	matrix3x4_t boneDelta1[MAXSTUDIOBONES];
+	matrix3x4_t currentBones[MAXSTUDIOBONES];
+	const float boneDt = 0.05f;
+
+	if (pPlayer && !pPlayer->IsDormant())
+	{
+		pPlayer->GetRagdollInitBoneArrays(boneDelta0, boneDelta1, currentBones, boneDt);
+	}
+	else
+	{
+		GetRagdollInitBoneArrays(boneDelta0, boneDelta1, currentBones, boneDt);
+	}
+
+	InitAsClientRagdoll(boneDelta0, boneDelta1, currentBones, boneDt);
+}
+
+
+void C_EZ2MPRagdoll::OnDataChanged(DataUpdateType_t type)
+{
+	BaseClass::OnDataChanged(type);
+
+	if (type == DATA_UPDATE_CREATED)
+	{
+		CreateEZ2MPRagdoll();
+	}
+}
+
+IRagdoll* C_EZ2MPRagdoll::GetIRagdoll() const
+{
+	return m_pRagdoll;
+}
+
+void C_EZ2MPRagdoll::UpdateOnRemove(void)
+{
+	VPhysicsSetObject(NULL);
+
+	BaseClass::UpdateOnRemove();
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: clear out any face/eye values stored in the material system
+//-----------------------------------------------------------------------------
+void C_EZ2MPRagdoll::SetupWeights(const matrix3x4_t *pBoneToWorld, int nFlexWeightCount, float *pFlexWeights, float *pFlexDelayedWeights)
+{
+	BaseClass::SetupWeights(pBoneToWorld, nFlexWeightCount, pFlexWeights, pFlexDelayedWeights);
+
+	static float destweight[128];
+	static bool bIsInited = false;
+
+	CStudioHdr *hdr = GetModelPtr();
+	if (!hdr)
+		return;
+
+	int nFlexDescCount = hdr->numflexdesc();
+	if (nFlexDescCount)
+	{
+		Assert(!pFlexDelayedWeights);
+		memset(pFlexWeights, 0, nFlexWeightCount * sizeof(float));
+	}
+
+	if (m_iEyeAttachment > 0)
+	{
+		matrix3x4_t attToWorld;
+		if (GetAttachment(m_iEyeAttachment, attToWorld))
+		{
+			Vector local, tmp;
+			local.Init(1000.0f, 0.0f, 0.0f);
+			VectorTransform(local, attToWorld, tmp);
+			modelrender->SetViewTarget(GetModelPtr(), GetBody(), tmp);
+		}
+	}
+}
