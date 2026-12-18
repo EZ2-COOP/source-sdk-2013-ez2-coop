@@ -3415,10 +3415,10 @@ int CGameMovement::CheckStuck( void )
 	CreateStuckTable();
 #undef COLLISION_GROUP_PLAYER_MOVEMENT
 #ifndef CLIENT_DLL
-	if (player->PlayerCollisionDisabled())
+	if ( player->PlayerCollisionDisabled() )
 	{
-		hitent = TestPlayerPosition(mv->GetAbsOrigin(), COLLISION_GROUP_PLAYER_MOVEMENT_ALT2, traceresult);
-		if (hitent == INVALID_ENTITY_HANDLE)
+		hitent = TestPlayerPosition( mv->GetAbsOrigin(), COLLISION_GROUP_PLAYER_MOVEMENT_ALT2, traceresult );
+		if ( hitent == INVALID_ENTITY_HANDLE )
 		{
 			player->EnablePlayerCollision();
 		}
@@ -3431,8 +3431,8 @@ int CGameMovement::CheckStuck( void )
 		return 0;
 	}
 #ifndef CLIENT_DLL
-	CBaseEntity* pEntity = UTIL_EntityByIndex(hitent.GetEntryIndex());
-	if (pEntity && pEntity->IsPlayer())
+	CBaseEntity* pEntity = UTIL_EntityByIndex( hitent.GetEntryIndex() );
+	if ( pEntity && pEntity->IsPlayer() )
 		player->DisablePlayerCollision();
 #endif
 #define COLLISION_GROUP_PLAYER_MOVEMENT player->PlayerCollisionDisabled() ? COLLISION_GROUP_PLAYER_MOVEMENT_ALT : COLLISION_GROUP_PLAYER_MOVEMENT

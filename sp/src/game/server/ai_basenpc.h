@@ -87,7 +87,7 @@ struct LayerRecordNPC
 		m_order = 0;
 	}
 
-	LayerRecordNPC(const LayerRecordNPC& src)
+	LayerRecordNPC( const LayerRecordNPC& src )
 	{
 		m_sequence = src.m_sequence;
 		m_cycle = src.m_cycle;
@@ -111,7 +111,7 @@ public:
 		m_masterCycle = 0;
 	}
 
-	LagRecordNPC(const LagRecordNPC& src)
+	LagRecordNPC( const LagRecordNPC& src )
 	{
 		m_fFlags = src.m_fFlags;
 		m_vecOrigin = src.m_vecOrigin;
@@ -119,7 +119,7 @@ public:
 		m_vecMins = src.m_vecMins;
 		m_vecMaxs = src.m_vecMaxs;
 		m_flSimulationTime = src.m_flSimulationTime;
-		for (int layerIndex = 0; layerIndex < MAX_LAYER_RECORDS; ++layerIndex)
+		for ( int layerIndex = 0; layerIndex < MAX_LAYER_RECORDS; ++layerIndex )
 		{
 			m_layerRecords[layerIndex] = src.m_layerRecords[layerIndex];
 		}
@@ -805,11 +805,11 @@ public:
 	//lag compensation stuff
 
 	CUtlFixedLinkedList<LagRecordNPC>* GetLagTrack() { return m_LagTrack; }
-	LagRecordNPC*	GetLagRestoreData() { if (m_RestoreData != NULL) return m_RestoreData; else return new LagRecordNPC(); }
-	LagRecordNPC*	GetLagChangeData() { if (m_ChangeData != NULL) return m_ChangeData; else return new LagRecordNPC(); }
-	void		SetLagRestoreData(LagRecordNPC* l) { if (m_RestoreData != NULL) delete m_RestoreData; m_RestoreData = l; }
-	void		SetLagChangeData(LagRecordNPC* l) { if (m_ChangeData != NULL) delete m_ChangeData; m_ChangeData = l; }
-	void		FlagForLagCompensation(bool tempValue) { m_bFlaggedForLagCompensation = tempValue; }
+	LagRecordNPC*	GetLagRestoreData() { if ( m_RestoreData != NULL ) return m_RestoreData; else return new LagRecordNPC(); }
+	LagRecordNPC*	GetLagChangeData() { if ( m_ChangeData != NULL ) return m_ChangeData; else return new LagRecordNPC(); }
+	void		SetLagRestoreData( LagRecordNPC* l ) { if ( m_RestoreData != NULL ) delete m_RestoreData; m_RestoreData = l; }
+	void		SetLagChangeData( LagRecordNPC* l ) { if ( m_ChangeData != NULL ) delete m_ChangeData; m_ChangeData = l; }
+	void		FlagForLagCompensation( bool tempValue ) { m_bFlaggedForLagCompensation = tempValue; }
 	bool		IsLagFlagged() { return m_bFlaggedForLagCompensation; }
 
 	enum

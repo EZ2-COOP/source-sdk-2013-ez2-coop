@@ -1931,7 +1931,7 @@ void CBaseCombatCharacter::Event_Killed( const CTakeDamageInfo &info )
 	SendOnKilledGameEvent( info );
 
 	// Ragdoll unless we've gibbed or player
-	if ( ShouldGib( info ) == false && !IsPlayer())
+	if ( ShouldGib( info ) == false && !IsPlayer() )
 	{
 		bool bRagdollCreated = false;
 		if ( (info.GetDamageType() & DMG_DISSOLVE) && CanBecomeRagdoll() )
@@ -4528,7 +4528,7 @@ CBaseEntity *CBaseCombatCharacter::FindNamedEntity( const char *szName, IEntityF
 
 	if ( !stricmp( name, "player" ))
 	{
-		return UTIL_GetNearestPlayer(this);
+		return UTIL_GetNearestPlayer( this );
 	}
 	else if ( !stricmp( name, "enemy" ) )
 	{

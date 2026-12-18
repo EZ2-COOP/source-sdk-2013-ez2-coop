@@ -25,12 +25,12 @@ void Pickup_ForcePlayerToDropThisObject( CBaseEntity *pTarget )
 
 	if ( pPhysics->GetGameFlags() & FVPHYSICS_PLAYER_HELD )
 	{
-		for (int i = 1; i <= gpGlobals->maxClients; i++)
+		for ( int i = 1; i <= gpGlobals->maxClients; i++ )
 		{
-			CBasePlayer *pPlayer = UTIL_PlayerByIndex(i);
-			if (!pPlayer || GetPlayerHeldEntity(pPlayer) != pTarget)
+			CBasePlayer *pPlayer = UTIL_PlayerByIndex( i );
+			if ( !pPlayer || GetPlayerHeldEntity( pPlayer ) != pTarget )
 				continue;
-			pPlayer->ForceDropOfCarriedPhysObjects(pTarget);
+			pPlayer->ForceDropOfCarriedPhysObjects( pTarget );
 			break;
 		}
 	}

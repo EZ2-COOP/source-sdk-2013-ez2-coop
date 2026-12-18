@@ -139,9 +139,9 @@ void ClientGamePrecache( void )
 // called by ClientKill and DeadThink
 void respawn( CBaseEntity *pEdict, bool fCopyCorpse )
 {
-	CHL2_Player *pPlayer = (CHL2_Player*)(pEdict);
+	CHL2_Player *pPlayer = (CHL2_Player*)( pEdict );
 
-	if (pPlayer)
+	if ( pPlayer )
 	{
 		// respawn player
 		pPlayer->Spawn();
@@ -155,6 +155,7 @@ void respawn( CBaseEntity *pEdict, bool fCopyCorpse )
 			// make a copy of the dead body for appearances sake
 			pPlayer->CreateCorpse();
 		}
+
 		// respawn player
 		pPlayer->Spawn();
 	}

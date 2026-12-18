@@ -73,7 +73,7 @@ public:
 #ifndef CLIENT_DLL
 	int		CapabilitiesGet( void ) { return bits_CAP_WEAPON_RANGE_ATTACK1; }
 #else
-	int		CapabilitiesGet(void) { return 0; }
+	int		CapabilitiesGet( void ) { return 0; }
 #endif
 
 	Activity	GetPrimaryAttackActivity( void );

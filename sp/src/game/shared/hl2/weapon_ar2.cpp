@@ -65,15 +65,15 @@ BEGIN_DATADESC( CWeaponAR2 )
 
 END_DATADESC()
 
-IMPLEMENT_NETWORKCLASS_ALIASED(WeaponAR2, DT_WeaponAR2)
+IMPLEMENT_NETWORKCLASS_ALIASED( WeaponAR2, DT_WeaponAR2 )
 
-BEGIN_NETWORK_TABLE(CWeaponAR2, DT_WeaponAR2)
+BEGIN_NETWORK_TABLE( CWeaponAR2, DT_WeaponAR2 )
 END_NETWORK_TABLE()
 
-BEGIN_PREDICTION_DATA(CWeaponAR2)
+BEGIN_PREDICTION_DATA( CWeaponAR2 )
 END_PREDICTION_DATA()
 
-LINK_ENTITY_TO_CLASS(weapon_ar2, CWeaponAR2);
+LINK_ENTITY_TO_CLASS( weapon_ar2, CWeaponAR2 );
 PRECACHE_WEAPON_REGISTER(weapon_ar2);
 
 
@@ -441,7 +441,6 @@ void CWeaponAR2::DelayedAttack( void )
 	// View effects
 	color32 white = {255, 255, 255, 64};
 	UTIL_ScreenFade( pOwner, white, 0.1, 0, FFADE_IN  );
-
 	
 	//Disorient the player
 	QAngle angles = pOwner->GetLocalAngles();
@@ -802,16 +801,16 @@ BEGIN_DATADESC( CWeaponAR2Proto )
 
 END_DATADESC()
 
-IMPLEMENT_NETWORKCLASS_ALIASED(WeaponAR2Proto, DT_WeaponAR2Proto)
+IMPLEMENT_NETWORKCLASS_ALIASED( WeaponAR2Proto, DT_WeaponAR2Proto )
 
-BEGIN_NETWORK_TABLE(CWeaponAR2Proto, DT_WeaponAR2Proto)
+BEGIN_NETWORK_TABLE( CWeaponAR2Proto, DT_WeaponAR2Proto )
 END_NETWORK_TABLE()
 
-BEGIN_PREDICTION_DATA(CWeaponAR2Proto)
+BEGIN_PREDICTION_DATA( CWeaponAR2Proto )
 END_PREDICTION_DATA()
 
-LINK_ENTITY_TO_CLASS(weapon_ar2_proto, CWeaponAR2Proto);
-PRECACHE_WEAPON_REGISTER(weapon_ar2_proto);
+LINK_ENTITY_TO_CLASS( weapon_ar2_proto, CWeaponAR2Proto );
+PRECACHE_WEAPON_REGISTER( weapon_ar2_proto );
 
 CWeaponAR2Proto::CWeaponAR2Proto()
 {
@@ -825,7 +824,7 @@ CWeaponAR2Proto::CWeaponAR2Proto()
 void CWeaponAR2Proto::PrimaryAttack( void )
 {
 	ITEM_GRAB_PREDICTED_ATTACK_FIX
-	if (pPlayer)
+	if ( pPlayer )
 	{
 		SendWeaponAnim( GetPrimaryAttackActivity() );
 		WeaponSound( SINGLE );
@@ -839,8 +838,8 @@ void CWeaponAR2Proto::PrimaryAttack( void )
 			info.m_iShots = 1;
 			info.m_vecSrc = pPlayer->Weapon_ShootPosition();
 			info.m_vecDirShooting = pPlayer->GetAutoaimVector( AUTOAIM_SCALE_DEFAULT );
-			CHL2_Player *pHLPlayer = dynamic_cast<CHL2_Player *> (pPlayer);
-			info.m_vecSpread = pHLPlayer->GetAttackSpread(this);
+			CHL2_Player *pHLPlayer = dynamic_cast<CHL2_Player *> ( pPlayer );
+			info.m_vecSpread = pHLPlayer->GetAttackSpread( this );
 			info.m_flDistance = MAX_TRACE_LENGTH;
 			info.m_iAmmoType = m_iPrimaryAmmoType;
 			info.m_iTracerFreq = 2;
@@ -860,8 +859,8 @@ void CWeaponAR2Proto::PrimaryAttack( void )
 			info.m_iShots = 2;
 			info.m_vecSrc = pPlayer->Weapon_ShootPosition();
 			info.m_vecDirShooting = pPlayer->GetAutoaimVector( AUTOAIM_SCALE_DEFAULT );
-			CHL2_Player *pHLPlayer = dynamic_cast<CHL2_Player *> (pPlayer);
-			info.m_vecSpread = pHLPlayer->GetAttackSpread(this);
+			CHL2_Player *pHLPlayer = dynamic_cast<CHL2_Player *> ( pPlayer );
+			info.m_vecSpread = pHLPlayer->GetAttackSpread( this );
 			info.m_flDistance = MAX_TRACE_LENGTH;
 			info.m_iAmmoType = m_iPrimaryAmmoType;
 			info.m_iTracerFreq = 2;
@@ -1015,7 +1014,7 @@ void CWeaponAR2Proto::SecondaryAttack( void )
 
 	// Decrease ammo - trying this down here.
 	//Msg("\n DEDUCTING AR2 ORB \n");
-	pPlayer->RemoveAmmo(1, m_iSecondaryAmmoType);
+	pPlayer->RemoveAmmo( 1, m_iSecondaryAmmoType );
 
 	m_iSecondaryAttacks++;
 #ifndef CLIENT_DLL

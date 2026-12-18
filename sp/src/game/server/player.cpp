@@ -904,7 +904,7 @@ int CBasePlayer::ShouldTransmit( const CCheckTransmitInfo *pInfo )
 bool CBasePlayer::WantsLagCompensationOnEntity( const CBaseEntity *pEntity, const CUserCmd *pCmd, const CBitVec<MAX_EDICTS> *pEntityTransmitBits ) const
 {
 	// If this entity hasn't been transmitted to us and acked, then don't bother lag compensating it.
-	if (pEntityTransmitBits && !pEntityTransmitBits->Get(pEntity->entindex()))
+	if ( pEntityTransmitBits && !pEntityTransmitBits->Get( pEntity->entindex() ) )
 		return false;
 
 	const Vector &vMyOrigin = GetAbsOrigin();
@@ -913,8 +913,8 @@ bool CBasePlayer::WantsLagCompensationOnEntity( const CBaseEntity *pEntity, cons
 	// get max distance player could have moved within max lag compensation time, 
 	// multiply by 1.5 to to avoid "dead zones"  (sqrt(2) would be the exact value)
 	float maxspeed;
-	CBasePlayer *pPlayer = ToBasePlayer((CBaseEntity*)pEntity);
-	if (pPlayer)
+	CBasePlayer *pPlayer = ToBasePlayer( (CBaseEntity*)pEntity );
+	if ( pPlayer )
 		maxspeed = pPlayer->MaxSpeed();
 	else
 		maxspeed = 600;
@@ -4689,7 +4689,7 @@ void FixPlayerCrouchStuck( CBasePlayer *pPlayer )
 	for ( i = 0; i < 18; i++ )
 	{
 		UTIL_TraceHull( pPlayer->GetAbsOrigin(), pPlayer->GetAbsOrigin(), 
-			VEC_DUCK_HULL_MIN, VEC_DUCK_HULL_MAX, MASK_PLAYERSOLID, pPlayer, pPlayer->COLLISION_GROUP_PLAYER_MOVEMENT, &trace);
+			VEC_DUCK_HULL_MIN, VEC_DUCK_HULL_MAX, MASK_PLAYERSOLID, pPlayer, pPlayer->COLLISION_GROUP_PLAYER_MOVEMENT, &trace );
 		if ( trace.startsolid )
 		{
 			Vector origin = pPlayer->GetAbsOrigin();
@@ -5081,26 +5081,27 @@ USES AND SETS GLOBAL g_pLastSpawn
 CBaseEntity *CBasePlayer::EntSelectSpawnPoint()
 {
 	CBaseEntity *pSpot;
+	CBaseEntity *pEntity;
 	edict_t		*player;
 
 	player = edict();
 
 	//try to spawn on alive player if any
-	for (int i = 1; i <= gpGlobals->maxClients; i++)
+	for ( int i = 1; i <= gpGlobals->maxClients; i++ )
 	{
-		CBasePlayer *pPlayer = UTIL_PlayerByIndex(i);
-		if (!pPlayer || pPlayer->edict() == player || !pPlayer->IsAlive())
+		CBasePlayer *pPlayer = UTIL_PlayerByIndex( i );
+		if ( !pPlayer || pPlayer->edict() == player || !pPlayer->IsAlive() )
 			continue;
 		pSpot = pPlayer;
 		goto ReturnSpot;
 	}
 
 	//get checkpoint from coop manager
-	CBaseEntity *pEntity = gEntList.FindEntityByClassname(NULL, "coop_manager");
-	if (pEntity)
+	pEntity = gEntList.FindEntityByClassname( NULL, "coop_manager" );
+	if ( pEntity )
 	{
 		CCoopManager *pCoopMngr = (CCoopManager *)pEntity;
-		if (pCoopMngr->IsSpawnSet())
+		if ( pCoopMngr->IsSpawnSet() )
 		{
 			pSpot = pCoopMngr->GetSpawnSpot();
 			goto ReturnSpot;
@@ -5259,6 +5260,7 @@ void CBasePlayer::Spawn( void )
 
 	//Tony; make sure tonemap params is cleared.
 	ClearTonemapParams();
+
 	SetClassname( "player" );
 
 	// Shared spawning code..
@@ -5367,7 +5369,7 @@ void CBasePlayer::Spawn( void )
 	enginesound->SetPlayerDSP( user, 0, false );
 
 	CreateViewModel();
-	CreateViewModel(2);
+	CreateViewModel( 2 );
 #ifdef MAPBASE
 	CreateHandModel();
 #endif
@@ -6085,9 +6087,9 @@ CBaseEntity	*CBasePlayer::GiveNamedItem( const char *pszName, int iSubType )
 		return NULL;
 	}
 
-	pent->SetLocalOrigin(GetLocalOrigin());
+	pent->SetLocalOrigin( GetLocalOrigin() );
 	pent->AddSpawnFlags( SF_NORESPAWN );
-	pent->AddSpawnFlags(SF_WEAPON_ALWAYS_TOUCHABLE);
+	pent->AddSpawnFlags( SF_WEAPON_ALWAYS_TOUCHABLE );
 
 	CBaseCombatWeapon *pWeapon = dynamic_cast<CBaseCombatWeapon*>( (CBaseEntity*)pent );
 	if ( pWeapon )
@@ -7142,7 +7144,7 @@ extern bool UTIL_ItemCanBeTouchedByPlayer( CBaseEntity *pItem, CBasePlayer *pPla
 // Input  : pWeapon - the weapon that the player bumped into.
 // Output : Returns true if player picked up the weapon
 //-----------------------------------------------------------------------------
-bool CBasePlayer::BumpWeapon( CBaseCombatWeapon *pWeapon)
+bool CBasePlayer::BumpWeapon( CBaseCombatWeapon *pWeapon )
 {
 	CBaseCombatCharacter *pOwner = pWeapon->GetOwner();
 
@@ -7172,7 +7174,7 @@ bool CBasePlayer::BumpWeapon( CBaseCombatWeapon *pWeapon)
 #ifdef MAPBASE
 		if( (pWeapon->FVisible( this, MASK_SOLID ) == false && !(GetFlags() & FL_NOTARGET)) && !HasSpawnFlags(SF_WEAPON_ALWAYS_TOUCHABLE) )
 #else
-		if (pWeapon->FVisible(this, MASK_SOLID) == false && !(GetFlags() & FL_NOTARGET))
+		if( pWeapon->FVisible( this, MASK_SOLID ) == false && !(GetFlags() & FL_NOTARGET) )
 #endif
 			return false;
 	}

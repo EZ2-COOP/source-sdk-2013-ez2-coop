@@ -91,7 +91,7 @@ BEGIN_DATADESC( CWeaponHopwire )
 	DEFINE_FIELD( m_hActiveHopWire, FIELD_EHANDLE ),
 END_DATADESC()
 
-acttable_t	CWeaponHopwire::m_acttable[] =
+acttable_t	CWeaponHopwire::m_acttable[] = 
 {
 	{ ACT_RANGE_ATTACK1, ACT_RANGE_ATTACK_SLAM, true },
 
@@ -540,7 +540,7 @@ void CWeaponHopwire::ThrowGrenade( CBasePlayer *pPlayer )
 	}
 #endif
 #ifdef MAPBASE
-	pPlayer->SetAnimation(PLAYER_ATTACK1);
+	pPlayer->SetAnimation( PLAYER_ATTACK1 );
 #endif
 	m_iPrimaryAttacks++;
 	gamestats->Event_WeaponFired( pPlayer, true, GetClassname() );
@@ -581,7 +581,7 @@ void CWeaponHopwire::LobGrenade( CBasePlayer *pPlayer )
 	WeaponSound( WPN_DOUBLE );
 
 #ifdef MAPBASE
-	pPlayer->SetAnimation(PLAYER_ATTACK2);
+	pPlayer->SetAnimation( PLAYER_ATTACK2 );
 #endif
 
 	m_bRedraw = true;
@@ -642,7 +642,7 @@ void CWeaponHopwire::RollGrenade( CBasePlayer *pPlayer )
 	WeaponSound( SPECIAL1 );
 
 #ifdef MAPBASE
-	pPlayer->SetAnimation(PLAYER_ATTACK2);
+	pPlayer->SetAnimation( PLAYER_ATTACK2 );
 #endif
 
 	m_bRedraw = true;

@@ -164,43 +164,43 @@ static void RestorePlayerTo( CBasePlayer *pPlayer, const Vector &vWantedPos )
 	}
 }
 
-static void RestoreEntityTo(CAI_BaseNPC *pEntity, const Vector &vWantedPos)
+static void RestoreEntityTo( CAI_BaseNPC *pEntity, const Vector &vWantedPos )
 {
 	// Try to move to the wanted position from our current position.
 	trace_t tr;
-	VPROF_BUDGET("RestoreEntityTo", "CLagCompensationManager");
-	UTIL_TraceEntity(pEntity, vWantedPos, vWantedPos, MASK_NPCSOLID, pEntity, COLLISION_GROUP_NPC, &tr);
-	if (tr.startsolid || tr.allsolid)
+	VPROF_BUDGET( "RestoreEntityTo", "CLagCompensationManager" );
+	UTIL_TraceEntity( pEntity, vWantedPos, vWantedPos, MASK_NPCSOLID, pEntity, COLLISION_GROUP_NPC, &tr );
+	if ( tr.startsolid || tr.allsolid )
 	{
-		if (sv_unlag_debug.GetBool())
+		if ( sv_unlag_debug.GetBool() )
 		{
-			DevMsg("RestorepEntityTo() could not restore entity position for %s ( %.1f %.1f %.1f )\n",
-				pEntity->GetClassname(), vWantedPos.x, vWantedPos.y, vWantedPos.z);
+			DevMsg( "RestorepEntityTo() could not restore entity position for %s ( %.1f %.1f %.1f )\n",
+				pEntity->GetClassname(), vWantedPos.x, vWantedPos.y, vWantedPos.z );
 		}
 
-		UTIL_TraceEntity(pEntity, pEntity->GetLocalOrigin(), vWantedPos, MASK_NPCSOLID, pEntity, COLLISION_GROUP_NPC, &tr);
-		if (tr.startsolid || tr.allsolid)
+		UTIL_TraceEntity( pEntity, pEntity->GetLocalOrigin(), vWantedPos, MASK_NPCSOLID, pEntity, COLLISION_GROUP_NPC, &tr );
+		if ( tr.startsolid || tr.allsolid )
 		{
 			// In this case, the guy got stuck back wherever we lag compensated him to. Nasty.
 
-			if (sv_unlag_debug.GetBool())
-				DevMsg(" restore failed entirely\n");
+			if ( sv_unlag_debug.GetBool() )
+				DevMsg( " restore failed entirely\n" );
 		}
 		else
 		{
 			// We can get to a valid place, but not all the way back to where we were.
 			Vector vPos;
-			VectorLerp(pEntity->GetLocalOrigin(), vWantedPos, tr.fraction * g_flFractionScale, vPos);
-			UTIL_SetOrigin(pEntity, vPos, true);
+			VectorLerp( pEntity->GetLocalOrigin(), vWantedPos, tr.fraction * g_flFractionScale, vPos );
+			UTIL_SetOrigin( pEntity, vPos, true );
 
-			if (sv_unlag_debug.GetBool())
-				DevMsg(" restore got most of the way\n");
+			if ( sv_unlag_debug.GetBool() )
+				DevMsg( " restore got most of the way\n" );
 		}
 	}
 	else
 	{
 		// Cool, the entity can go back to whence he came.
-		UTIL_SetOrigin(pEntity, tr.endpos, true);
+		UTIL_SetOrigin( pEntity, tr.endpos, true );
 	}
 }
 
@@ -237,7 +237,7 @@ public:
 
 private:
 	void			BacktrackPlayer( CBasePlayer *player, float flTargetTime );
-	void BacktrackEntity(CAI_BaseNPC *entity, float flTargetTime);
+	void BacktrackEntity( CAI_BaseNPC *entity, float flTargetTime );
 
 	void ClearHistory()
 	{
@@ -363,38 +363,38 @@ void CLagCompensationManager::FrameUpdatePostEntityThink()
 	CAI_BaseNPC **ppAIs = g_AI_Manager.AccessAIs();
 	int nAIs = g_AI_Manager.NumAIs();
 
-	for (int i = 0; i < nAIs; i++)
+	for ( int i = 0; i < nAIs; i++ )
 	{
 		CAI_BaseNPC *pNPC = ppAIs[i];
-		if (!pNPC)
+		if ( !pNPC )
 			continue;
 
 		CUtlFixedLinkedList< LagRecordNPC > *track = pNPC->GetLagTrack();
 
-		Assert(track->Count() < 1000); // insanity check
+		Assert( track->Count() < 1000 ); // insanity check
 
 		// remove tail records that are too old
 		int tailIndex = track->Tail();
-		while (track->IsValidIndex(tailIndex))
+		while ( track->IsValidIndex( tailIndex ) )
 		{
-			LagRecordNPC &tail = track->Element(tailIndex);
+			LagRecordNPC &tail = track->Element( tailIndex );
 
 			// if tail is within limits, stop
-			if (tail.m_flSimulationTime >= flDeadtime)
+			if ( tail.m_flSimulationTime >= flDeadtime )
 				break;
 
 			// remove tail, get new tail
-			track->Remove(tailIndex);
+			track->Remove( tailIndex );
 			tailIndex = track->Tail();
 		}
 
 		// check if head has same simulation time
-		if (track->Count() > 0)
+		if ( track->Count() > 0 )
 		{
-			LagRecordNPC &head = track->Element(track->Head());
+			LagRecordNPC &head = track->Element( track->Head() );
 
 			// check if entity changed simulation time since last time updated
-			if (&head && head.m_flSimulationTime >= pNPC->GetSimulationTime())
+			if ( &head && head.m_flSimulationTime >= pNPC->GetSimulationTime() )
 				continue; // don't add new entry for same or older time
 
 			// Simulation Time is set when an entity moves or rotates ...
@@ -402,10 +402,10 @@ void CLagCompensationManager::FrameUpdatePostEntityThink()
 		}
 
 		// add new record to track
-		LagRecordNPC &record = track->Element(track->AddToHead());
+		LagRecordNPC &record = track->Element( track->AddToHead() );
 
 		record.m_fFlags = 0;
-		if (pNPC->IsAlive())
+		if ( pNPC->IsAlive() )
 		{
 			record.m_fFlags |= LC_ALIVE;
 		}
@@ -417,10 +417,10 @@ void CLagCompensationManager::FrameUpdatePostEntityThink()
 		record.m_vecMins = pNPC->WorldAlignMins();
 
 		int layerCount = pNPC->GetNumAnimOverlays();
-		for (int layerIndex = 0; layerIndex < layerCount; ++layerIndex)
+		for ( int layerIndex = 0; layerIndex < layerCount; ++layerIndex )
 		{
-			CAnimationLayer *currentLayer = pNPC->GetAnimOverlay(layerIndex);
-			if (currentLayer)
+			CAnimationLayer *currentLayer = pNPC->GetAnimOverlay( layerIndex );
+			if ( currentLayer )
 			{
 				record.m_layerRecords[layerIndex].m_cycle = currentLayer->m_flCycle;
 				record.m_layerRecords[layerIndex].m_order = currentLayer->m_nOrder;
@@ -449,8 +449,8 @@ void CLagCompensationManager::StartLagCompensation( CBasePlayer *player, CUserCm
 	m_RestorePlayer.ClearAll();
 	int nAIs = g_AI_Manager.NumAIs();
 	CAI_BaseNPC **ppAIs = g_AI_Manager.AccessAIs();
-	for (int i = 0; i<nAIs; i++)
-		ppAIs[i]->FlagForLagCompensation(false);
+	for ( int i = 0; i<nAIs; i++ )
+		ppAIs[i]->FlagForLagCompensation( false );
 	m_bNeedToRestore = false;
 
 	m_pCurrentPlayer = player;
@@ -504,31 +504,31 @@ void CLagCompensationManager::StartLagCompensation( CBasePlayer *player, CUserCm
 	}
 	
 	// Iterate all active players
-	const CBitVec<MAX_EDICTS> *pEntityTransmitBits = engine->GetEntityTransmitBitsForClient(player->entindex() - 1);
-	for (int i = 1; i <= gpGlobals->maxClients; i++)
+	const CBitVec<MAX_EDICTS> *pEntityTransmitBits = engine->GetEntityTransmitBitsForClient( player->entindex() - 1 );
+	for ( int i = 1; i <= gpGlobals->maxClients; i++ )
 	{
-		CBasePlayer *pPlayer = UTIL_PlayerByIndex(i);
-		if (!pPlayer || player == pPlayer)
+		CBasePlayer *pPlayer = UTIL_PlayerByIndex( i );
+		if ( !pPlayer || player == pPlayer )
 			continue;
 
 		// Custom checks for if things should lag compensate (based on things like what team the player is on).
-		if (!player->WantsLagCompensationOnEntity(pPlayer, cmd, pEntityTransmitBits))
+		if ( !player->WantsLagCompensationOnEntity( pPlayer, cmd, pEntityTransmitBits ) )
 			continue;
 
 		// Move other player back in time
-		BacktrackPlayer(pPlayer, TICKS_TO_TIME(targettick));
+		BacktrackPlayer( pPlayer, TICKS_TO_TIME( targettick ) );
 	}
 
 	// also iterate all monsters
-	for (int i = 0; i < nAIs; i++)
+	for ( int i = 0; i < nAIs; i++ )
 	{
 		CAI_BaseNPC *pNPC = ppAIs[i];
 		// Custom checks for if things should lag compensate
-		if (!pNPC || !player->WantsLagCompensationOnEntity(pNPC, cmd, pEntityTransmitBits))
+		if ( !pNPC || !player->WantsLagCompensationOnEntity( pNPC, cmd, pEntityTransmitBits ) )
 			continue;
 
 		// Move NPC back in time
-		BacktrackEntity(pNPC, TICKS_TO_TIME(targettick));
+		BacktrackEntity( pNPC, TICKS_TO_TIME( targettick ) );
 	}
 }
 
@@ -667,32 +667,32 @@ void CLagCompensationManager::BacktrackPlayer( CBasePlayer *pPlayer, float flTar
 			}
 			else
 			{
-				CAI_BaseNPC *pHitEntity = dynamic_cast<CAI_BaseNPC *>(tr.m_pEnt);
-				if (pHitEntity)
+				CAI_BaseNPC *pHitEntity = dynamic_cast<CAI_BaseNPC *>( tr.m_pEnt );
+				if ( pHitEntity )
 				{
 					CAI_BaseNPC *pNPC = NULL;
 					CAI_BaseNPC **ppAIs = g_AI_Manager.AccessAIs();
 					int nAIs = g_AI_Manager.NumAIs();
-					for (int i = 0; i < nAIs; i++) // we'll have to find this entity's index though :(
+					for ( int i = 0; i < nAIs; i++ ) // we'll have to find this entity's index though :(
 					{
 						pNPC = ppAIs[i];
-						if (pNPC == pHitEntity)
+						if ( pNPC == pHitEntity )
 							break;
 					}
 					// If we haven't backtracked this player, do it now
 					// this deliberately ignores WantsLagCompensationOnEntity.
-					if (pNPC && !pNPC->IsLagFlagged())
+					if ( pNPC && !pNPC->IsLagFlagged() )
 					{
 						// prevent recursion - save a copy of m_RestoreEntity,
 						// pretend that this player is off-limits
 
 						// Temp turn this flag on
-						pNPC->FlagForLagCompensation(true);
+						pNPC->FlagForLagCompensation( true );
 
-						BacktrackEntity(pHitEntity, flTargetTime);
+						BacktrackEntity( pHitEntity, flTargetTime );
 
 						// Remove the temp flag
-						pNPC->FlagForLagCompensation(false);
+						pNPC->FlagForLagCompensation( false );
 					}
 				}
 			}
@@ -878,18 +878,18 @@ void CLagCompensationManager::BacktrackPlayer( CBasePlayer *pPlayer, float flTar
 	}
 }
 #define LAG_COMPENSATION_TELEPORTED_DISTANCE_SQR ( 64.0f * 64.0f )
-void CLagCompensationManager::BacktrackEntity(CAI_BaseNPC *pEntity, float flTargetTime)
+void CLagCompensationManager::BacktrackEntity( CAI_BaseNPC *pEntity, float flTargetTime )
 {
 	Vector org, mins, maxs;
 	QAngle ang;
 
-	VPROF_BUDGET("BacktrackEntity", "CLagCompensationManager");
+	VPROF_BUDGET( "BacktrackEntity", "CLagCompensationManager" );
 
 	// get track history of this entity
 	CUtlFixedLinkedList< LagRecordNPC > *track = pEntity->GetLagTrack();
 
 	// check if we have at leat one entry
-	if (track->Count() <= 0)
+	if ( track->Count() <= 0 )
 		return;
 
 	int curr = track->Head();
@@ -900,70 +900,70 @@ void CLagCompensationManager::BacktrackEntity(CAI_BaseNPC *pEntity, float flTarg
 	Vector prevOrg = pEntity->GetLocalOrigin();
 
 	// Walk context looking for any invalidating event
-	while (track->IsValidIndex(curr))
+	while ( track->IsValidIndex( curr ) )
 	{
 		// remember last record
 		prevRecord = record;
 
 		// get next record
-		record = &track->Element(curr);
+		record = &track->Element( curr );
 
-		if (!(record->m_fFlags & LC_ALIVE))
+		if ( !( record->m_fFlags & LC_ALIVE ) )
 		{
 			// entity must be alive, lost track
 			return;
 		}
 
 		Vector delta = record->m_vecOrigin - prevOrg;
-		if (delta.LengthSqr() > LAG_COMPENSATION_TELEPORTED_DISTANCE_SQR)
+		if ( delta.LengthSqr() > LAG_COMPENSATION_TELEPORTED_DISTANCE_SQR )
 		{
 			// lost track, moved too far (may have teleported)
 			return;
 		}
 
 		// did we find a context smaller than target time ?
-		if (record->m_flSimulationTime <= flTargetTime)
+		if ( record->m_flSimulationTime <= flTargetTime )
 			break; // hurra, stop
 
 		prevOrg = record->m_vecOrigin;
 
 		// go one step back in time
-		curr = track->Next(curr);
+		curr = track->Next( curr );
 	}
 
-	Assert(record);
+	Assert( record );
 
-	if (!record)
+	if ( !record )
 	{
-		if (sv_unlag_debug.GetBool())
+		if ( sv_unlag_debug.GetBool() )
 		{
-			DevMsg("No valid positions in history for BacktrackEntity ( %s )\n", pEntity->GetClassname());
+			DevMsg( "No valid positions in history for BacktrackEntity ( %s )\n", pEntity->GetClassname() );
 		}
 
 		return; // that should never happen
 	}
 
 	float frac = 0.0f;
-	if (prevRecord &&
-		(record->m_flSimulationTime < flTargetTime) &&
-		(record->m_flSimulationTime < prevRecord->m_flSimulationTime))
+	if ( prevRecord &&
+		( record->m_flSimulationTime < flTargetTime ) &&
+		( record->m_flSimulationTime < prevRecord->m_flSimulationTime ) )
 	{
 		// we didn't find the exact time but have a valid previous record
 		// so interpolate between these two records;
 
-		Assert(prevRecord->m_flSimulationTime > record->m_flSimulationTime);
-		Assert(flTargetTime < prevRecord->m_flSimulationTime);
+		Assert( prevRecord->m_flSimulationTime > record->m_flSimulationTime );
+		Assert( flTargetTime < prevRecord->m_flSimulationTime );
 
 		// calc fraction between both records
-		frac = (flTargetTime - record->m_flSimulationTime) /
-			(prevRecord->m_flSimulationTime - record->m_flSimulationTime);
+		frac = ( flTargetTime - record->m_flSimulationTime ) /
+			( prevRecord->m_flSimulationTime - record->m_flSimulationTime );
 
-		Assert(frac > 0 && frac < 1); // should never extrapolate
+		Assert( frac > 0 && frac < 1 ); // should never extrapolate
 
-		ang = Lerp(frac, record->m_vecAngles, prevRecord->m_vecAngles);
-		org = Lerp(frac, record->m_vecOrigin, prevRecord->m_vecOrigin);
-		mins = Lerp(frac, record->m_vecMins, prevRecord->m_vecMins);
-		maxs = Lerp(frac, record->m_vecMaxs, prevRecord->m_vecMaxs);
+		ang = Lerp( frac, record->m_vecAngles, prevRecord->m_vecAngles );
+		org = Lerp( frac, record->m_vecOrigin, prevRecord->m_vecOrigin );
+		mins = Lerp( frac, record->m_vecMins, prevRecord->m_vecMins );
+		maxs = Lerp( frac, record->m_vecMaxs, prevRecord->m_vecMaxs );
 	}
 	else
 	{
@@ -976,91 +976,91 @@ void CLagCompensationManager::BacktrackEntity(CAI_BaseNPC *pEntity, float flTarg
 	}
 
 	// See if this is still a valid position for us to teleport to
-	if (sv_unlag_fixstuck.GetBool())
+	if ( sv_unlag_fixstuck.GetBool() )
 	{
 		// Try to move to the wanted position from our current position.
 		trace_t tr;
-		UTIL_TraceEntity(pEntity, org, org, MASK_NPCSOLID, &tr);
-		if (tr.startsolid || tr.allsolid)
+		UTIL_TraceEntity( pEntity, org, org, MASK_NPCSOLID, &tr );
+		if ( tr.startsolid || tr.allsolid )
 		{
-			if (sv_unlag_debug.GetBool())
-				DevMsg("WARNING: BackupEntity trying to back entity into a bad position - %s\n", pEntity->GetClassname());
+			if ( sv_unlag_debug.GetBool() )
+				DevMsg( "WARNING: BackupEntity trying to back entity into a bad position - %s\n", pEntity->GetClassname() );
 
-			CBasePlayer *pHitPlayer = dynamic_cast<CBasePlayer *>(tr.m_pEnt);
+			CBasePlayer *pHitPlayer = dynamic_cast<CBasePlayer *>( tr.m_pEnt );
 
 			// don't lag compensate the current player
-			if (pHitPlayer && (pHitPlayer != m_pCurrentPlayer))
+			if ( pHitPlayer && ( pHitPlayer != m_pCurrentPlayer ) )
 			{
 				// If we haven't backtracked this player, do it now
 				// this deliberately ignores WantsLagCompensationOnEntity.
-				if (!m_RestorePlayer.Get(pHitPlayer->entindex() - 1))
+				if ( !m_RestorePlayer.Get( pHitPlayer->entindex() - 1 ) )
 				{
 					// prevent recursion - save a copy of m_RestorePlayer,
 					// pretend that this player is off-limits
 					int pl_index = pEntity->entindex() - 1;
 
 					// Temp turn this flag on
-					m_RestorePlayer.Set(pl_index);
+					m_RestorePlayer.Set( pl_index );
 
-					BacktrackPlayer(pHitPlayer, flTargetTime);
+					BacktrackPlayer( pHitPlayer, flTargetTime );
 
 					// Remove the temp flag
-					m_RestorePlayer.Clear(pl_index);
+					m_RestorePlayer.Clear( pl_index );
 				}
 			}
 			else
 			{
-				CAI_BaseNPC *pHitEntity = dynamic_cast<CAI_BaseNPC *>(tr.m_pEnt);
-				if (pHitEntity)
+				CAI_BaseNPC *pHitEntity = dynamic_cast<CAI_BaseNPC *>( tr.m_pEnt );
+				if ( pHitEntity )
 				{
 					CAI_BaseNPC *pNPC = NULL;
 					CAI_BaseNPC **ppAIs = g_AI_Manager.AccessAIs();
 					int nAIs = g_AI_Manager.NumAIs();
-					for (int i = 0; i < nAIs; i++) // we'll have to find this entity's index though :(
+					for ( int i = 0; i < nAIs; i++ ) // we'll have to find this entity's index though :(
 					{
 						pNPC = ppAIs[i];
-						if (pNPC == pHitEntity)
+						if ( pNPC == pHitEntity )
 							break;
 					}
 					// If we haven't backtracked this player, do it now
 					// this deliberately ignores WantsLagCompensationOnEntity.
-					if (pNPC && !pNPC->IsLagFlagged())
+					if ( pNPC && !pNPC->IsLagFlagged() )
 					{
 						// prevent recursion - save a copy of m_RestoreEntity,
 						// pretend that this player is off-limits
 
 						// Temp turn this flag on
-						pNPC->FlagForLagCompensation(true);
+						pNPC->FlagForLagCompensation( true );
 
-						BacktrackEntity(pHitEntity, flTargetTime);
+						BacktrackEntity( pHitEntity, flTargetTime );
 
 						// Remove the temp flag
-						pNPC->FlagForLagCompensation(false);
+						pNPC->FlagForLagCompensation( false );
 					}
 				}
 			}
 
 			// now trace us back as far as we can go
-			UTIL_TraceEntity(pEntity, pEntity->GetLocalOrigin(), org, MASK_NPCSOLID, &tr);
+			UTIL_TraceEntity( pEntity, pEntity->GetLocalOrigin(), org, MASK_NPCSOLID, &tr );
 
-			if (tr.startsolid || tr.allsolid)
+			if ( tr.startsolid || tr.allsolid )
 			{
 				// Our starting position is bogus
 
-				if (sv_unlag_debug.GetBool())
-					DevMsg("Backtrack failed completely, bad starting position\n");
+				if ( sv_unlag_debug.GetBool() )
+					DevMsg( "Backtrack failed completely, bad starting position\n" );
 			}
 			else
 			{
 				// We can get to a valid place, but not all the way to the target
 				Vector vPos;
-				VectorLerp(pEntity->GetLocalOrigin(), org, tr.fraction * g_flFractionScale, vPos);
+				VectorLerp( pEntity->GetLocalOrigin(), org, tr.fraction * g_flFractionScale, vPos );
 
 				// This is as close as we're going to get
 				org = vPos;
 
-				if (sv_unlag_debug.GetBool())
-					DevMsg("Backtrack got most of the way\n");
+				if ( sv_unlag_debug.GetBool() )
+					DevMsg( "Backtrack got most of the way\n" );
 			}
 		}
 	}
@@ -1076,32 +1076,32 @@ void CLagCompensationManager::BacktrackEntity(CAI_BaseNPC *pEntity, float flTarg
 	// Always remember the pristine simulation time in case we need to restore it.
 	restore->m_flSimulationTime = pEntity->GetSimulationTime();
 
-	if (angdiff.LengthSqr() > LAG_COMPENSATION_EPS_SQR)
+	if ( angdiff.LengthSqr() > LAG_COMPENSATION_EPS_SQR )
 	{
 		flags |= LC_ANGLES_CHANGED;
 		restore->m_vecAngles = pEntity->GetLocalAngles();
-		pEntity->SetLocalAngles(ang);
+		pEntity->SetLocalAngles( ang );
 		change->m_vecAngles = ang;
 	}
 
 	// Use absolute equality here
-	if ((mins != pEntity->WorldAlignMins()) ||
-		(maxs != pEntity->WorldAlignMaxs()))
+	if ( ( mins != pEntity->WorldAlignMins() ) ||
+		( maxs != pEntity->WorldAlignMaxs() ) )
 	{
 		flags |= LC_SIZE_CHANGED;
 		restore->m_vecMins = pEntity->WorldAlignMins();
 		restore->m_vecMaxs = pEntity->WorldAlignMaxs();
-		pEntity->SetSize(mins, maxs);
+		pEntity->SetSize( mins, maxs );
 		change->m_vecMins = mins;
 		change->m_vecMaxs = maxs;
 	}
 
 	// Note, do origin at end since it causes a relink into the k/d tree
-	if (orgdiff.LengthSqr() > LAG_COMPENSATION_EPS_SQR)
+	if ( orgdiff.LengthSqr() > LAG_COMPENSATION_EPS_SQR )
 	{
 		flags |= LC_ORIGIN_CHANGED;
 		restore->m_vecOrigin = pEntity->GetLocalOrigin();
-		pEntity->SetLocalOrigin(org);
+		pEntity->SetLocalOrigin( org );
 		change->m_vecOrigin = org;
 	}
 
@@ -1113,7 +1113,7 @@ void CLagCompensationManager::BacktrackEntity(CAI_BaseNPC *pEntity, float flTarg
 	restore->m_masterCycle = pEntity->GetCycle();
 
 	bool interpolationAllowed = false;
-	if (prevRecord && (record->m_masterSequence == prevRecord->m_masterSequence))
+	if ( prevRecord && ( record->m_masterSequence == prevRecord->m_masterSequence ) )
 	{
 		// If the master state changes, all layers will be invalid too, so don't interp (ya know, interp barely ever happens anyway)
 		interpolationAllowed = true;
@@ -1122,37 +1122,37 @@ void CLagCompensationManager::BacktrackEntity(CAI_BaseNPC *pEntity, float flTarg
 	////////////////////////
 	// First do the master settings
 	bool interpolatedMasters = false;
-	if (frac > 0.0f && interpolationAllowed)
+	if ( frac > 0.0f && interpolationAllowed )
 	{
 		interpolatedMasters = true;
-		pEntity->SetSequence(Lerp(frac, record->m_masterSequence, prevRecord->m_masterSequence));
-		pEntity->SetCycle(Lerp(frac, record->m_masterCycle, prevRecord->m_masterCycle));
+		pEntity->SetSequence( Lerp( frac, record->m_masterSequence, prevRecord->m_masterSequence ) );
+		pEntity->SetCycle( Lerp( frac, record->m_masterCycle, prevRecord->m_masterCycle ) );
 
-		if (record->m_masterCycle > prevRecord->m_masterCycle)
+		if ( record->m_masterCycle > prevRecord->m_masterCycle )
 		{
 			// the older record is higher in frame than the newer, it must have wrapped around from 1 back to 0
 			// add one to the newer so it is lerping from .9 to 1.1 instead of .9 to .1, for example.
-			float newCycle = Lerp(frac, record->m_masterCycle, prevRecord->m_masterCycle + 1);
-			pEntity->SetCycle(newCycle < 1 ? newCycle : newCycle - 1);// and make sure .9 to 1.2 does not end up 1.05
+			float newCycle = Lerp( frac, record->m_masterCycle, prevRecord->m_masterCycle + 1 );
+			pEntity->SetCycle( newCycle < 1 ? newCycle : newCycle - 1 );// and make sure .9 to 1.2 does not end up 1.05
 		}
 		else
 		{
-			pEntity->SetCycle(Lerp(frac, record->m_masterCycle, prevRecord->m_masterCycle));
+			pEntity->SetCycle( Lerp( frac, record->m_masterCycle, prevRecord->m_masterCycle ) );
 		}
 	}
-	if (!interpolatedMasters)
+	if ( !interpolatedMasters )
 	{
-		pEntity->SetSequence(record->m_masterSequence);
-		pEntity->SetCycle(record->m_masterCycle);
+		pEntity->SetSequence( record->m_masterSequence );
+		pEntity->SetCycle( record->m_masterCycle );
 	}
 
 	////////////////////////
 	// Now do all the layers
 	int layerCount = pEntity->GetNumAnimOverlays();
-	for (int layerIndex = 0; layerIndex < layerCount; ++layerIndex)
+	for ( int layerIndex = 0; layerIndex < layerCount; ++layerIndex )
 	{
-		CAnimationLayer *currentLayer = pEntity->GetAnimOverlay(layerIndex);
-		if (currentLayer)
+		CAnimationLayer *currentLayer = pEntity->GetAnimOverlay( layerIndex );
+		if ( currentLayer )
 		{
 			restore->m_layerRecords[layerIndex].m_cycle = currentLayer->m_flCycle;
 			restore->m_layerRecords[layerIndex].m_order = currentLayer->m_nOrder;
@@ -1160,33 +1160,33 @@ void CLagCompensationManager::BacktrackEntity(CAI_BaseNPC *pEntity, float flTarg
 			restore->m_layerRecords[layerIndex].m_weight = currentLayer->m_flWeight;
 
 			bool interpolated = false;
-			if ((frac > 0.0f) && interpolationAllowed)
+			if ( ( frac > 0.0f ) && interpolationAllowed )
 			{
 				LayerRecordNPC &recordsLayerRecord = record->m_layerRecords[layerIndex];
 				LayerRecordNPC &prevRecordsLayerRecord = prevRecord->m_layerRecords[layerIndex];
-				if ((recordsLayerRecord.m_order == prevRecordsLayerRecord.m_order)
-					&& (recordsLayerRecord.m_sequence == prevRecordsLayerRecord.m_sequence)
+				if ( ( recordsLayerRecord.m_order == prevRecordsLayerRecord.m_order )
+					&& ( recordsLayerRecord.m_sequence == prevRecordsLayerRecord.m_sequence )
 					)
 				{
 					// We can't interpolate across a sequence or order change
 					interpolated = true;
-					if (recordsLayerRecord.m_cycle > prevRecordsLayerRecord.m_cycle)
+					if ( recordsLayerRecord.m_cycle > prevRecordsLayerRecord.m_cycle )
 					{
 						// the older record is higher in frame than the newer, it must have wrapped around from 1 back to 0
 						// add one to the newer so it is lerping from .9 to 1.1 instead of .9 to .1, for example.
-						float newCycle = Lerp(frac, recordsLayerRecord.m_cycle, prevRecordsLayerRecord.m_cycle + 1);
+						float newCycle = Lerp( frac, recordsLayerRecord.m_cycle, prevRecordsLayerRecord.m_cycle + 1 );
 						currentLayer->m_flCycle = newCycle < 1 ? newCycle : newCycle - 1;// and make sure .9 to 1.2 does not end up 1.05
 					}
 					else
 					{
-						currentLayer->m_flCycle = Lerp(frac, recordsLayerRecord.m_cycle, prevRecordsLayerRecord.m_cycle);
+						currentLayer->m_flCycle = Lerp( frac, recordsLayerRecord.m_cycle, prevRecordsLayerRecord.m_cycle );
 					}
 					currentLayer->m_nOrder = recordsLayerRecord.m_order;
 					currentLayer->m_nSequence = recordsLayerRecord.m_sequence;
-					currentLayer->m_flWeight = Lerp(frac, recordsLayerRecord.m_weight, prevRecordsLayerRecord.m_weight);
+					currentLayer->m_flWeight = Lerp( frac, recordsLayerRecord.m_weight, prevRecordsLayerRecord.m_weight );
 				}
 			}
-			if (!interpolated)
+			if ( !interpolated )
 			{
 				//Either no interp, or interp failed.  Just use record.
 				currentLayer->m_flCycle = record->m_layerRecords[layerIndex].m_cycle;
@@ -1197,10 +1197,10 @@ void CLagCompensationManager::BacktrackEntity(CAI_BaseNPC *pEntity, float flTarg
 		}
 	}
 
-	if (!flags)
+	if ( !flags )
 		return; // we didn't change anything
 
-	if (sv_lagflushbonecache.GetBool())
+	if ( sv_lagflushbonecache.GetBool() )
 		pEntity->InvalidateBoneCache();
 
 	/*char text[256]; Q_snprintf( text, sizeof(text), "time %.2f", flTargetTime );
@@ -1208,18 +1208,18 @@ void CLagCompensationManager::BacktrackEntity(CAI_BaseNPC *pEntity, float flTarg
 	NDebugOverlay::Text( org, text, false, 10 );
 	NDebugOverlay::EntityBounds( pEntity, 255, 0, 0, 32, 10 ); */
 
-	pEntity->FlagForLagCompensation(true); //remember that we changed this entity
+	pEntity->FlagForLagCompensation( true ); //remember that we changed this entity
 
 	m_bNeedToRestore = true;  // we changed at least one player / entity
 	restore->m_fFlags = flags; // we need to restore these flags
 	change->m_fFlags = flags; // we have changed these flags
 
-	pEntity->SetLagRestoreData(restore);
-	pEntity->SetLagChangeData(change);
+	pEntity->SetLagRestoreData( restore );
+	pEntity->SetLagChangeData( change );
 
-	if (sv_showlagcompensation.GetInt() == 1)
+	if ( sv_showlagcompensation.GetInt() == 1 )
 	{
-		pEntity->DrawServerHitboxes(4, true);
+		pEntity->DrawServerHitboxes( 4, true );
 	}
 }
 
@@ -1329,11 +1329,11 @@ void CLagCompensationManager::FinishLagCompensation( CBasePlayer *player )
 	CAI_BaseNPC **ppAIs = g_AI_Manager.AccessAIs();
 	int nAIs = g_AI_Manager.NumAIs();
 
-	for (int i = 0; i < nAIs; i++)
+	for ( int i = 0; i < nAIs; i++ )
 	{
 		CAI_BaseNPC *pNPC = ppAIs[i];
 
-		if (!pNPC->IsLagFlagged())
+		if ( !pNPC->IsLagFlagged() )
 		{
 			// entity wasn't changed by lag compensation
 			continue;
@@ -1344,31 +1344,31 @@ void CLagCompensationManager::FinishLagCompensation( CBasePlayer *player )
 
 		bool restoreSimulationTime = false;
 
-		if (restore->m_fFlags & LC_SIZE_CHANGED)
+		if ( restore->m_fFlags & LC_SIZE_CHANGED )
 		{
 			restoreSimulationTime = true;
 
 			// see if simulation made any changes, if no, then do the restore, otherwise,
 			//  leave new values in
-			if (pNPC->WorldAlignMins() == change->m_vecMins &&
-				pNPC->WorldAlignMaxs() == change->m_vecMaxs)
+			if ( pNPC->WorldAlignMins() == change->m_vecMins &&
+				pNPC->WorldAlignMaxs() == change->m_vecMaxs )
 			{
 				// Restore it
-				pNPC->SetSize(restore->m_vecMins, restore->m_vecMaxs);
+				pNPC->SetSize( restore->m_vecMins, restore->m_vecMaxs );
 			}
 		}
 
-		if (restore->m_fFlags & LC_ANGLES_CHANGED)
+		if ( restore->m_fFlags & LC_ANGLES_CHANGED )
 		{
 			restoreSimulationTime = true;
 
-			if (pNPC->GetLocalAngles() == change->m_vecAngles)
+			if ( pNPC->GetLocalAngles() == change->m_vecAngles )
 			{
-				pNPC->SetLocalAngles(restore->m_vecAngles);
+				pNPC->SetLocalAngles( restore->m_vecAngles );
 			}
 		}
 
-		if (restore->m_fFlags & LC_ORIGIN_CHANGED)
+		if ( restore->m_fFlags & LC_ORIGIN_CHANGED )
 		{
 			restoreSimulationTime = true;
 
@@ -1376,24 +1376,24 @@ void CLagCompensationManager::FinishLagCompensation( CBasePlayer *player )
 			Vector delta = pNPC->GetLocalOrigin() - change->m_vecOrigin;
 
 			// If it moved really far, just leave the player in the new spot!!!
-			if (delta.LengthSqr() < LAG_COMPENSATION_TELEPORTED_DISTANCE_SQR)
+			if ( delta.LengthSqr() < LAG_COMPENSATION_TELEPORTED_DISTANCE_SQR )
 			{
-				RestoreEntityTo(pNPC, restore->m_vecOrigin + delta);
+				RestoreEntityTo( pNPC, restore->m_vecOrigin + delta );
 			}
 		}
 
-		if (restore->m_fFlags & LC_ANIMATION_CHANGED)
+		if ( restore->m_fFlags & LC_ANIMATION_CHANGED )
 		{
 			restoreSimulationTime = true;
 
-			pNPC->SetSequence(restore->m_masterSequence);
-			pNPC->SetCycle(restore->m_masterCycle);
+			pNPC->SetSequence( restore->m_masterSequence );
+			pNPC->SetCycle( restore->m_masterCycle );
 
 			int layerCount = pNPC->GetNumAnimOverlays();
-			for (int layerIndex = 0; layerIndex < layerCount; ++layerIndex)
+			for ( int layerIndex = 0; layerIndex < layerCount; ++layerIndex )
 			{
-				CAnimationLayer *currentLayer = pNPC->GetAnimOverlay(layerIndex);
-				if (currentLayer)
+				CAnimationLayer *currentLayer = pNPC->GetAnimOverlay( layerIndex );
+				if ( currentLayer )
 				{
 					currentLayer->m_flCycle = restore->m_layerRecords[layerIndex].m_cycle;
 					currentLayer->m_nOrder = restore->m_layerRecords[layerIndex].m_order;
@@ -1403,9 +1403,9 @@ void CLagCompensationManager::FinishLagCompensation( CBasePlayer *player )
 			}
 		}
 
-		if (restoreSimulationTime)
+		if ( restoreSimulationTime )
 		{
-			pNPC->SetSimulationTime(restore->m_flSimulationTime);
+			pNPC->SetSimulationTime( restore->m_flSimulationTime );
 		}
 	}
 }

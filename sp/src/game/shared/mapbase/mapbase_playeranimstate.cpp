@@ -248,10 +248,10 @@ void CMapbasePlayerAnimState::SetPlayerAnimation( PLAYER_ANIM playerAnim )
             m_bMiscNoOverride = false;
         }
     }
-	else if (playerAnim == PLAYER_KICK)
+	else if ( playerAnim == PLAYER_KICK )
 	{
-		m_iMiscSequence = SelectWeightedSequence(ACT_GESTURE_MELEE_ATTACK2);
-		if (m_iMiscSequence != -1)
+		m_iMiscSequence = SelectWeightedSequence( ACT_GESTURE_MELEE_ATTACK2 );
+		if ( m_iMiscSequence != -1 )
 		{
 			// clear other events that might be playing in our layer
 			m_bPlayingMisc = true;
@@ -268,10 +268,10 @@ void CMapbasePlayerAnimState::SetPlayerAnimation( PLAYER_ANIM playerAnim )
 			m_bMiscNoOverride = true;
 		}
 	}
-	else if (playerAnim == PLAYER_SIGNAL_REGROUP)
+	else if ( playerAnim == PLAYER_SIGNAL_REGROUP )
 	{
-		m_iReloadSequence = SelectWeightedSequence(TranslateActivity(ACT_GESTURE_SIGNAL_GROUP));
-		if (m_iReloadSequence != -1)
+		m_iReloadSequence = SelectWeightedSequence( TranslateActivity( ACT_GESTURE_SIGNAL_GROUP ) );
+		if ( m_iReloadSequence != -1 )
 		{
 			// clear other events that might be playing in our layer
 			m_bWeaponSwitching = false;
@@ -280,10 +280,10 @@ void CMapbasePlayerAnimState::SetPlayerAnimation( PLAYER_ANIM playerAnim )
 			m_flReloadCycle = 0;
 		}
 	}
-	else if (playerAnim == PLAYER_SIGNAL_FORWARD)
+	else if ( playerAnim == PLAYER_SIGNAL_FORWARD )
 	{
-		m_iReloadSequence = SelectWeightedSequence(TranslateActivity(ACT_GESTURE_SIGNAL_FORWARD));
-		if (m_iReloadSequence != -1)
+		m_iReloadSequence = SelectWeightedSequence( TranslateActivity( ACT_GESTURE_SIGNAL_FORWARD ) );
+		if ( m_iReloadSequence != -1 )
 		{
 			// clear other events that might be playing in our layer
 			m_bWeaponSwitching = false;

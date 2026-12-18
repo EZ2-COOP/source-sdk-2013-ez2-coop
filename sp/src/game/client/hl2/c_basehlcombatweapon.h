@@ -27,7 +27,6 @@ public:
 	DECLARE_CLIENTCLASS();
 };
 
-
 class C_BaseHLBludgeonWeapon : public C_BaseHLCombatWeapon
 {
 public:

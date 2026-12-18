@@ -86,27 +86,27 @@ class CTraceFilterSimple;
 class EntityMatrix : public VMatrix
 {
 public:
-	void InitFromEntity(CBaseEntity *pEntity, int iAttachment = 0);
-	void InitFromEntityLocal(CBaseEntity *entity);
+	void InitFromEntity( CBaseEntity *pEntity, int iAttachment = 0 );
+	void InitFromEntityLocal( CBaseEntity *entity );
 
-	inline Vector LocalToWorld(const Vector &vVec) const
+	inline Vector LocalToWorld( const Vector &vVec ) const
 	{
-		return VMul4x3(vVec);
+		return VMul4x3( vVec );
 	}
 
-	inline Vector WorldToLocal(const Vector &vVec) const
+	inline Vector WorldToLocal( const Vector &vVec ) const
 	{
-		return VMul4x3Transpose(vVec);
+		return VMul4x3Transpose( vVec );
 	}
 
-	inline Vector LocalToWorldRotation(const Vector &vVec) const
+	inline Vector LocalToWorldRotation( const Vector &vVec ) const
 	{
-		return VMul3x3(vVec);
+		return VMul3x3( vVec );
 	}
 
-	inline Vector WorldToLocalRotation(const Vector &vVec) const
+	inline Vector WorldToLocalRotation( const Vector &vVec ) const
 	{
-		return VMul3x3Transpose(vVec);
+		return VMul3x3Transpose( vVec );
 	}
 };
 #endif
@@ -133,12 +133,12 @@ public:
 
 #ifdef CLIENT_DLL
 	virtual bool ShouldPredict() { return m_hController.Get() == CBasePlayer::GetLocalPlayer(); };
-	virtual void	ClientThink(void);
-	virtual void	OnDataChanged(DataUpdateType_t updateType);
+	virtual void	ClientThink( void );
+	virtual void	OnDataChanged( DataUpdateType_t updateType );
 #else
 	int UpdateTransmitState()	// always send to all clients
 	{
-		return SetTransmitState(FL_EDICT_PVSCHECK);
+		return SetTransmitState( FL_EDICT_PVSCHECK );
 	}
 #endif
 	bool	KeyValue( const char *szKeyName, const char *szValue );
@@ -192,41 +192,42 @@ public:
 	virtual void OnStartControlled() {}
 	virtual void OnStopControlled() {}
 
-	virtual bool IsFuncTank(){
+	virtual bool IsFuncTank()
+	{
 		return true;
 	}
 
 	bool IsPredicted() const { return true; }
-	virtual void ControllerPostFrame(void);
+	virtual void ControllerPostFrame( void );
 	// SF Tests.
 	inline bool IsControllable( void )		{ return ( m_spawnflags & SF_TANK_CANCONTROL ) ? true : false; }
 	inline bool IsActive( void )			{ return ( m_spawnflags & SF_TANK_ACTIVE ) ? true : false; }
 	inline bool IsNPCControllable( void )	{ return ( m_spawnflags & SF_TANK_NPC_CONTROLLABLE ) ? true : false; }
 	inline bool IsNPCSetController( void )	{ return ( m_spawnflags & SF_TANK_NPC_SET_CONTROLLER ) ? true : false; }
-	CNetworkHandle(CBaseCombatCharacter, m_hController);
-	CNetworkVar(float,					m_flNextAttack);
-	CNetworkVar(int,						m_iAmmoCount);	// ammo 
-	CNetworkVar(int, m_nBarrelAttachment);
-	CNetworkVar(float, m_fireLast);		// Last time I fired
-	CNetworkVar(float, m_fireRate);		// How many rounds/second
-	CNetworkVar(float,					m_flYawPoseCenter);
-	CNetworkVar(float,					m_flPitchPoseCenter);
-	CNetworkVar(bool,					m_bUsePoseParameters);
-	CNetworkVar(int,						m_spread);		// firing spread
+	CNetworkHandle( CBaseCombatCharacter, m_hController );
+	CNetworkVar( float,					m_flNextAttack );
+	CNetworkVar( int,						m_iAmmoCount );	// ammo
+	CNetworkVar( int, m_nBarrelAttachment );
+	CNetworkVar( float, m_fireLast );		// Last time I fired
+	CNetworkVar( float, m_fireRate );		// How many rounds/second
+	CNetworkVar( float,					m_flYawPoseCenter );
+	CNetworkVar( float,					m_flPitchPoseCenter );
+	CNetworkVar( bool,					m_bUsePoseParameters );
+	CNetworkVar( int,						m_spread );		// firing spread
 #ifndef CLIENT_DLL
-	CNetworkVar(string_t,				m_iszYawPoseParam);
-	CNetworkVar(string_t,				m_iszPitchPoseParam);
+	CNetworkVar( string_t,				m_iszYawPoseParam );
+	CNetworkVar( string_t,				m_iszPitchPoseParam );
 #else
 	char m_iszYawPoseParam[64];
 	char m_iszPitchPoseParam[64];
 #endif
-	CNetworkVar(int, m_iEffectHandling);
+	CNetworkVar( int, m_iEffectHandling );
 #ifdef CLIENT_DLL
 	int				m_spawnflags;
 
-	inline bool		HasSpawnFlags(int flags) { return (m_spawnflags & flags) != 0; }
-	inline void		RemoveSpawnFlags(int flags) { m_spawnflags &= ~flags; }
-	inline void		AddSpawnFlags(int flags) { m_spawnflags |= flags; }
+	inline bool		HasSpawnFlags( int flags ) { return ( m_spawnflags & flags ) != 0; }
+	inline void		RemoveSpawnFlags( int flags ) { m_spawnflags &= ~flags; }
+	inline void		AddSpawnFlags( int flags ) { m_spawnflags |= flags; }
 	inline int		GetSpawnFlags() {return m_spawnflags; }
 #endif
 
@@ -337,7 +338,7 @@ private:
 	void ComputeLeadingPosition( const Vector &vecShootPosition, CBaseEntity *pTarget, Vector *pLeadPosition );
 
 protected:
-	
+
 
 	virtual void TankActivate(void);
 	virtual void TankDeactivate(void);
@@ -446,7 +447,7 @@ private:
 
 	// Used for when the gun is attached to another entity
 	string_t				m_iszBarrelAttachment;
-	
+
 	string_t				m_iszBaseAttachment;
 
 	// Used when the gun is actually a part of the parent entity, and pose params aim it
@@ -489,7 +490,7 @@ public:
 
 	bool					m_bReadyToFire;
 
-	
+
 };
 
 #endif // FUNC_TANK_H

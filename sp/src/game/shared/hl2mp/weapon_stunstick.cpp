@@ -499,6 +499,7 @@ void CWeaponStunStick::Hit( trace_t &traceHit, Activity nHitActivity, bool bIsSe
 #endif
 
 	CBaseEntity	*pHitEntity = traceHit.m_pEnt;
+
 	//Apply damage to a hit target
 	if (pHitEntity != NULL)
 	{
@@ -534,7 +535,7 @@ void CWeaponStunStick::Hit( trace_t &traceHit, Activity nHitActivity, bool bIsSe
 			ApplyMultiDamage();
 		}
 #else
-		pHitEntity->DispatchTraceAttack(info, hitDirection, &traceHit);
+		pHitEntity->DispatchTraceAttack( info, hitDirection, &traceHit );
 		ApplyMultiDamage();
 #endif
 #ifndef CLIENT_DLL
@@ -547,6 +548,7 @@ void CWeaponStunStick::Hit( trace_t &traceHit, Activity nHitActivity, bool bIsSe
 		}
 #endif
 	}
+
 	// Apply an impact effect
 	ImpactEffect( traceHit );
 }

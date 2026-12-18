@@ -475,7 +475,7 @@ bool CSingleplayRules::Damage_ShouldNotBleed( int iDmgType )
 	//=========================================================
 	int CSingleplayRules::PlayerRelationship( CBaseEntity *pPlayer, CBaseEntity *pTarget )
 	{
-		if (!pPlayer || !pTarget || !pTarget->IsPlayer())
+		if ( !pPlayer || !pTarget || !pTarget->IsPlayer() )
 			return GR_NOTTEAMMATE;
 		return GR_TEAMMATE;
 	}

@@ -58,7 +58,7 @@ public:
 #ifndef CLIENT_DLL
 	int		CapabilitiesGet( void ) { return bits_CAP_WEAPON_RANGE_ATTACK1; }
 #else
-	int		CapabilitiesGet(void) { return 0; }
+	int		CapabilitiesGet( void ) { return 0; }
 #endif
 
 	virtual int	GetMinBurst() { return 1; }
@@ -124,12 +124,12 @@ LINK_ENTITY_TO_CLASS( weapon_357, CWeapon357 );
 
 PRECACHE_WEAPON_REGISTER( weapon_357 );
 
-IMPLEMENT_NETWORKCLASS_ALIASED(Weapon357, DT_Weapon357)
+IMPLEMENT_NETWORKCLASS_ALIASED( Weapon357, DT_Weapon357 )
 
-BEGIN_NETWORK_TABLE(CWeapon357, DT_Weapon357)
+BEGIN_NETWORK_TABLE( CWeapon357, DT_Weapon357 )
 END_NETWORK_TABLE()
 
-BEGIN_PREDICTION_DATA(CWeapon357)
+BEGIN_PREDICTION_DATA( CWeapon357 )
 END_PREDICTION_DATA()
 
 BEGIN_DATADESC( CWeapon357 )

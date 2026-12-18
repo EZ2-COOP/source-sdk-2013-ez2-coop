@@ -372,9 +372,9 @@ public:
 		return BaseClass::Deploy();
 	}
 
-	float GetBurstCycleRate(void)
+	float GetBurstCycleRate( void )
 	{
-		// this is the time it takes to fire an entire 
+		// this is the time it takes to fire an entire
 		// burst, plus whatever amount of delay we want
 		// to have between bursts.
 		return 0.5f;
@@ -397,9 +397,9 @@ public:
 
 			this->m_iBurstSize = this->GetBurstSize();
 
-			m_flNextPrimaryAttack = gpGlobals->curtime;
+			this->m_flNextPrimaryAttack = gpGlobals->curtime;
 			BurstThink();
-			m_flNextSecondaryAttack = gpGlobals->curtime + GetBurstCycleRate();
+			this->m_flNextSecondaryAttack = gpGlobals->curtime + GetBurstCycleRate();
 		}
 		else
 		{
@@ -451,28 +451,28 @@ public:
 	}
 #endif
 
-	virtual void ItemPostFrame(void)
+	virtual void ItemPostFrame( void )
 	{
 		BaseClass::ItemPostFrame();
 
-		if (m_iBurstSize > 0 && m_flNextPrimaryAttack <= gpGlobals->curtime)
+		if ( this->m_iBurstSize > 0 && this->m_flNextPrimaryAttack <= gpGlobals->curtime )
 		{
 			BurstThink();
 		}
 	}
 
-	void BurstThink(void)
+	void BurstThink( void )
 	{
 		BaseClass::PrimaryAttack();
 
-		if (--m_iBurstSize <= 0)
+		if ( --this->m_iBurstSize <= 0 )
 		{
 			// idle immediately to stop the firing animation
-			SetWeaponIdleTime(gpGlobals->curtime);
+			this->SetWeaponIdleTime( gpGlobals->curtime );
 			FinishBurst();
 			return;
 		}
-		m_flNextPrimaryAttack = gpGlobals->curtime + GetFireRate();
+		this->m_flNextPrimaryAttack = gpGlobals->curtime + this->GetFireRate();
 	}
 
 public:

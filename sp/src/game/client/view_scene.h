@@ -163,24 +163,24 @@ void ResetToneMapping(float value);
 
 void UpdateFullScreenDepthTexture( void );
 
-static void ScreenOver_f(void)
+static void ScreenOver_f( void )
 {
-	IMaterial *pMaterial = materials->FindMaterial("Ezero/Mask_NvMap", TEXTURE_GROUP_OTHER, true);
+	IMaterial *pMaterial = materials->FindMaterial( "Ezero/Mask_NvMap", TEXTURE_GROUP_OTHER, true );
 	//This is the texture we are going to use for the 'effect' - never use an ext on material files
 
 	{
 		static bool bDisplayed = false;
 
-		if (bDisplayed)
+		if ( bDisplayed )
 		{
 			// turn it off
-			view->SetScreenOverlayMaterial(NULL);
+			view->SetScreenOverlayMaterial( NULL );
 			//CLocalPlayerFilter filter;
 		}
 		else
 		{
 			// turn it on
-			view->SetScreenOverlayMaterial(pMaterial);
+			view->SetScreenOverlayMaterial( pMaterial );
 			//CLocalPlayerFilter filter;
 		}
 

@@ -70,7 +70,7 @@ public:
 #ifndef CLIENT_DLL
 	int		CapabilitiesGet( void ) { return bits_CAP_WEAPON_RANGE_ATTACK1; }
 #else
-	int		CapabilitiesGet(void) { return 0; }
+	int		CapabilitiesGet( void ) { return 0; }
 #endif
 	int		WeaponRangeAttack2Condition( float flDot, float flDist );
 	Activity	GetPrimaryAttackActivity( void );
@@ -102,12 +102,12 @@ protected:
 	float	m_flNextGrenadeCheck;
 };
 
-IMPLEMENT_NETWORKCLASS_ALIASED(WeaponSMG1, DT_WeaponSMG1)
+IMPLEMENT_NETWORKCLASS_ALIASED( WeaponSMG1, DT_WeaponSMG1 )
 
-BEGIN_NETWORK_TABLE(CWeaponSMG1, DT_WeaponSMG1)
+BEGIN_NETWORK_TABLE( CWeaponSMG1, DT_WeaponSMG1 )
 END_NETWORK_TABLE()
 
-BEGIN_PREDICTION_DATA(CWeaponSMG1)
+BEGIN_PREDICTION_DATA( CWeaponSMG1 )
 END_PREDICTION_DATA()
 
 LINK_ENTITY_TO_CLASS( weapon_smg1, CWeaponSMG1 );
@@ -506,7 +506,6 @@ void CWeaponSMG1::SecondaryAttack( void )
 
 #ifndef CLIENT_DLL
 	pPlayer->RumbleEffect( RUMBLE_357, 0, RUMBLE_FLAGS_NONE );
-
 
 	Vector vecSrc = pPlayer->Weapon_ShootPosition();
 	Vector	vecThrow;

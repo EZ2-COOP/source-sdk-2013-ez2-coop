@@ -859,18 +859,18 @@ const WeaponProficiencyInfo_t *CBaseHLCombatWeapon::GetDefaultProficiencyValues(
 #endif
 
 #if defined( CLIENT_DLL )
-void UTIL_ClipPunchAngleOffset(QAngle &in, const QAngle &punch, const QAngle &clip)
+void UTIL_ClipPunchAngleOffset( QAngle &in, const QAngle &punch, const QAngle &clip )
 {
 	QAngle	final = in + punch;
 
 	//Clip each component
-	for (int i = 0; i < 3; i++)
+	for ( int i = 0; i < 3; i++ )
 	{
-		if (final[i] > clip[i])
+		if ( final[i] > clip[i] )
 		{
 			final[i] = clip[i];
 		}
-		else if (final[i] < -clip[i])
+		else if ( final[i] < -clip[i] )
 		{
 			final[i] = -clip[i];
 		}

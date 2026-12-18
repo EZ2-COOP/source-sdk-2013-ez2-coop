@@ -17,15 +17,16 @@
 #ifdef CSS_WEAPONS_IN_HL2
 #include "ammodef.h"
 #endif
+
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
-IMPLEMENT_NETWORKCLASS_ALIASED(HLMachineGun, DT_HLMachineGun)
+IMPLEMENT_NETWORKCLASS_ALIASED( HLMachineGun, DT_HLMachineGun )
 
-BEGIN_NETWORK_TABLE(CHLMachineGun, DT_HLMachineGun)
+BEGIN_NETWORK_TABLE( CHLMachineGun, DT_HLMachineGun )
 END_NETWORK_TABLE()
 
-BEGIN_PREDICTION_DATA(CHLMachineGun)
+BEGIN_PREDICTION_DATA( CHLMachineGun )
 END_PREDICTION_DATA()
 
 //=========================================================
@@ -95,13 +96,13 @@ void CHLMachineGun::PrimaryAttack( void )
 	gamestats->Event_WeaponFired( pPlayer, true, GetClassname() );
 #endif
 
-	CHL2_Player *pHLPlayer = dynamic_cast<CHL2_Player *> (pPlayer);
+	CHL2_Player *pHLPlayer = dynamic_cast<CHL2_Player *> ( pPlayer );
 	// Fire the bullets
 	FireBulletsInfo_t info;
 	info.m_iShots = iBulletsToFire;
-	info.m_vecSrc = pPlayer->Weapon_ShootPosition();
-	info.m_vecDirShooting = pPlayer->GetAutoaimVector(AUTOAIM_SCALE_DEFAULT);
-	info.m_vecSpread = pHLPlayer->GetAttackSpread(this);
+	info.m_vecSrc = pPlayer->Weapon_ShootPosition( );
+	info.m_vecDirShooting = pPlayer->GetAutoaimVector( AUTOAIM_SCALE_DEFAULT );
+	info.m_vecSpread = pHLPlayer->GetAttackSpread( this );
 	info.m_flDistance = MAX_TRACE_LENGTH;
 	info.m_iAmmoType = m_iPrimaryAmmoType;
 #ifdef EZ
@@ -132,14 +133,14 @@ void CHLMachineGun::PrimaryAttack( void )
 	if (!m_iClip1 && pPlayer->GetAmmoCount(m_iPrimaryAmmoType) <= 0)
 	{
 		// HEV suit - indicate out of ammo condition
-		pPlayer->SetSuitUpdate("!HEV_AMO0", FALSE, 0);
+		pPlayer->SetSuitUpdate("!HEV_AMO0", FALSE, 0); 
 	}
 
 	SendWeaponAnim( GetPrimaryAttackActivity() );
-	pPlayer->SetAnimation(PLAYER_ATTACK1);
+	pPlayer->SetAnimation( PLAYER_ATTACK1 );
 #ifndef CLIENT_DLL
 	// Register a muzzleflash for the AI
-	pPlayer->SetMuzzleFlashTime(gpGlobals->curtime + 0.5);
+	pPlayer->SetMuzzleFlashTime( gpGlobals->curtime + 0.5 );
 #endif
 }
 
@@ -189,7 +190,6 @@ int CHLMachineGun::WeaponRangeAttack1Condition( float flDot, float flDist )
 //-----------------------------------------------------------------------------
 void CHLMachineGun::DoMachineGunKick( CBasePlayer *pPlayer, float dampEasy, float maxVerticleKickAngle, float fireDurationTime, float slideLimitTime )
 {
-
 	#define	KICK_MIN_X			0.2f	//Degrees
 	#define	KICK_MIN_Y			0.2f	//Degrees
 	#define	KICK_MIN_Z			0.1f	//Degrees
@@ -303,24 +303,24 @@ void CHLMachineGun::ItemPostFrame( void )
 	BaseClass::ItemPostFrame();
 }
 
-IMPLEMENT_NETWORKCLASS_ALIASED(HLSelectFireMachineGun, DT_HLSelectFireMachineGun)
+IMPLEMENT_NETWORKCLASS_ALIASED( HLSelectFireMachineGun, DT_HLSelectFireMachineGun )
 
-BEGIN_NETWORK_TABLE(CHLSelectFireMachineGun, DT_HLSelectFireMachineGun)
+BEGIN_NETWORK_TABLE( CHLSelectFireMachineGun, DT_HLSelectFireMachineGun )
 #ifndef CLIENT_DLL
-SendPropInt(SENDINFO(m_iBurstSize)),
-SendPropInt(SENDINFO(m_iFireMode)),
-SendPropFloat(SENDINFO(m_flNextBurstShot)),
+SendPropInt( SENDINFO( m_iBurstSize ) ),
+SendPropInt( SENDINFO( m_iFireMode ) ),
+SendPropFloat( SENDINFO( m_flNextBurstShot ) ),
 #else
-RecvPropInt(RECVINFO(m_iBurstSize)),
-RecvPropInt(RECVINFO(m_iFireMode)),
-RecvPropFloat(RECVINFO(m_flNextBurstShot)),
+RecvPropInt( RECVINFO( m_iBurstSize ) ),
+RecvPropInt( RECVINFO( m_iFireMode ) ),
+RecvPropFloat( RECVINFO( m_flNextBurstShot ) ),
 #endif
 END_NETWORK_TABLE()
 
-BEGIN_PREDICTION_DATA(CHLSelectFireMachineGun)
+BEGIN_PREDICTION_DATA( CHLSelectFireMachineGun )
 #ifdef CLIENT_DLL
-DEFINE_PRED_FIELD(m_iBurstSize, FIELD_INTEGER, FTYPEDESC_INSENDTABLE),
-DEFINE_PRED_FIELD_TOL(m_flNextBurstShot, FIELD_FLOAT, FTYPEDESC_INSENDTABLE, TD_MSECTOLERANCE),
+DEFINE_PRED_FIELD( m_iBurstSize, FIELD_INTEGER, FTYPEDESC_INSENDTABLE ),
+DEFINE_PRED_FIELD_TOL( m_flNextBurstShot, FIELD_FLOAT, FTYPEDESC_INSENDTABLE, TD_MSECTOLERANCE ),
 #endif
 END_PREDICTION_DATA()
 
@@ -376,11 +376,11 @@ bool CHLSelectFireMachineGun::Deploy( void )
 	return BaseClass::Deploy();
 }
 
-void CHLSelectFireMachineGun::ItemPostFrame(void)
+void CHLSelectFireMachineGun::ItemPostFrame( void )
 {
 	BaseClass::ItemPostFrame();
 
-	if (m_iBurstSize > 0 && m_flNextBurstShot <= gpGlobals->curtime)
+	if ( m_iBurstSize > 0 && m_flNextBurstShot <= gpGlobals->curtime )
 	{
 		BurstThink();
 	}
@@ -470,56 +470,56 @@ void CHLSelectFireMachineGun::SecondaryAttack( void )
 	}
 }
 
-void CHLSelectFireMachineGun::BurstAttack(void)
+void CHLSelectFireMachineGun::BurstAttack( void )
 {
 	ITEM_GRAB_PREDICTED_ATTACK_FIX
 
 		// Abort here to handle burst and auto fire modes
-		if ((UsesClipsForAmmo1() && m_iClip1 == 0) || (!UsesClipsForAmmo1() && !pPlayer->GetAmmoCount(m_iPrimaryAmmoType)))
+		if ( ( UsesClipsForAmmo1() && m_iClip1 == 0 ) || ( !UsesClipsForAmmo1() && !pPlayer->GetAmmoCount( m_iPrimaryAmmoType ) ) )
 		{
 			m_iBurstSize = 0;
 			return;
 		}
-			
+
 
 	m_nShotsFired++;
 
 	pPlayer->DoMuzzleFlash();
 
-	// To make the firing framerate independent, we may have to fire more than one bullet here on low-framerate systems, 
+	// To make the firing framerate independent, we may have to fire more than one bullet here on low-framerate systems,
 	// especially if the weapon we're firing has a really fast rate of fire.
 	int iBulletsToFire = 0;
 	float fireRate = GetFireRate();
 
 	// MUST call sound before removing a round from the clip of a CHLMachineGun
-	while (m_flNextBurstShot <= gpGlobals->curtime && m_iBurstSize>0)
+	while ( m_flNextBurstShot <= gpGlobals->curtime && m_iBurstSize>0 )
 	{
-		WeaponSound(SINGLE, m_flNextBurstShot);
+		WeaponSound( SINGLE, m_flNextBurstShot );
 		m_flNextBurstShot = m_flNextBurstShot + fireRate;
 		iBulletsToFire++;
 		m_iBurstSize--;
 	}
 
 	// Make sure we don't fire more than the amount in the clip, if this weapon uses clips
-	if (UsesClipsForAmmo1())
+	if ( UsesClipsForAmmo1() )
 	{
-		if (iBulletsToFire > m_iClip1)
+		if ( iBulletsToFire > m_iClip1 )
 			iBulletsToFire = m_iClip1;
 		m_iClip1 -= iBulletsToFire;
 	}
 
 	m_iPrimaryAttacks++;
 #ifndef CLIENT_DLL
-	gamestats->Event_WeaponFired(pPlayer, true, GetClassname());
+	gamestats->Event_WeaponFired( pPlayer, true, GetClassname() );
 #endif
 
-	CHL2_Player *pHLPlayer = dynamic_cast<CHL2_Player *> (pPlayer);
+	CHL2_Player *pHLPlayer = dynamic_cast<CHL2_Player *> ( pPlayer );
 	// Fire the bullets
 	FireBulletsInfo_t info;
 	info.m_iShots = iBulletsToFire;
 	info.m_vecSrc = pPlayer->Weapon_ShootPosition();
-	info.m_vecDirShooting = pPlayer->GetAutoaimVector(AUTOAIM_SCALE_DEFAULT);
-	info.m_vecSpread = pHLPlayer->GetAttackSpread(this);
+	info.m_vecDirShooting = pPlayer->GetAutoaimVector( AUTOAIM_SCALE_DEFAULT );
+	info.m_vecSpread = pHLPlayer->GetAttackSpread( this );
 	info.m_flDistance = MAX_TRACE_LENGTH;
 	info.m_iAmmoType = m_iPrimaryAmmoType;
 #ifdef EZ
@@ -529,34 +529,34 @@ void CHLSelectFireMachineGun::BurstAttack(void)
 #endif
 
 #ifdef CSS_WEAPONS_IN_HL2
-	if (GetDamageMultiplier() != 1.0f)
+	if ( GetDamageMultiplier() != 1.0f )
 	{
-		info.m_flDamage = round(GetAmmoDef()->PlrDamage(info.m_iAmmoType) * GetDamageMultiplier());
+		info.m_flDamage = round( GetAmmoDef()->PlrDamage( info.m_iAmmoType ) * GetDamageMultiplier() );
 	}
 #endif
-	FireBullets(info);
+	FireBullets( info );
 
 	//Factor in the view kick
 	AddViewKick();
 #ifndef CLIENT_DLL
 #ifdef CSS_WEAPONS_IN_HL2
-	CSoundEnt::InsertSound(SOUND_COMBAT, GetAbsOrigin(), IsSilenced() ? SOUNDENT_VOLUME_MACHINEGUN / 3.0 : SOUNDENT_VOLUME_MACHINEGUN, 0.2, pPlayer);
+	CSoundEnt::InsertSound( SOUND_COMBAT, GetAbsOrigin(), IsSilenced() ? SOUNDENT_VOLUME_MACHINEGUN / 3.0 : SOUNDENT_VOLUME_MACHINEGUN, 0.2, pPlayer );
 #else
-	CSoundEnt::InsertSound(SOUND_COMBAT, GetAbsOrigin(), SOUNDENT_VOLUME_MACHINEGUN, 0.2, pPlayer);
+	CSoundEnt::InsertSound( SOUND_COMBAT, GetAbsOrigin(), SOUNDENT_VOLUME_MACHINEGUN, 0.2, pPlayer );
 #endif
 #endif
 
-	if (!m_iClip1 && pPlayer->GetAmmoCount(m_iPrimaryAmmoType) <= 0)
+	if ( !m_iClip1 && pPlayer->GetAmmoCount( m_iPrimaryAmmoType ) <= 0 )
 	{
 		// HEV suit - indicate out of ammo condition
-		pPlayer->SetSuitUpdate("!HEV_AMO0", FALSE, 0);
+		pPlayer->SetSuitUpdate( "!HEV_AMO0", FALSE, 0 );
 	}
 
-	SendWeaponAnim(GetPrimaryAttackActivity());
-	pPlayer->SetAnimation(PLAYER_ATTACK1);
+	SendWeaponAnim( GetPrimaryAttackActivity() );
+	pPlayer->SetAnimation( PLAYER_ATTACK1 );
 #ifndef CLIENT_DLL
 	// Register a muzzleflash for the AI
-	pPlayer->SetMuzzleFlashTime(gpGlobals->curtime + 0.5);
+	pPlayer->SetMuzzleFlashTime( gpGlobals->curtime + 0.5 );
 #endif
 }
 
@@ -569,7 +569,7 @@ void CHLSelectFireMachineGun::BurstThink( void )
 {
 	BurstAttack();
 
-	if( m_iBurstSize <= 0 )
+	if ( m_iBurstSize <= 0 )
 	{
 		// idle immediately to stop the firing animation
 		SetWeaponIdleTime( gpGlobals->curtime );

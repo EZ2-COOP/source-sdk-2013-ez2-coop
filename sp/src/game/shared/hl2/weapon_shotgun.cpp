@@ -68,7 +68,7 @@ public:
 #ifndef CLIENT_DLL
 	int CapabilitiesGet( void ) { return bits_CAP_WEAPON_RANGE_ATTACK1; }
 #else
-	int CapabilitiesGet(void) { return 0; }
+	int CapabilitiesGet( void ) { return 0; }
 #endif
 	bool IsPredicted() const { return true; };
 	virtual const Vector& GetBulletSpread( void )
@@ -125,12 +125,12 @@ public:
 	CWeaponShotgun(void);
 };
 
-IMPLEMENT_NETWORKCLASS_ALIASED(WeaponShotgun, DT_WeaponShotgun)
+IMPLEMENT_NETWORKCLASS_ALIASED( WeaponShotgun, DT_WeaponShotgun )
 
-BEGIN_NETWORK_TABLE(CWeaponShotgun, DT_WeaponShotgun)
+BEGIN_NETWORK_TABLE( CWeaponShotgun, DT_WeaponShotgun )
 END_NETWORK_TABLE()
 
-BEGIN_PREDICTION_DATA(CWeaponShotgun)
+BEGIN_PREDICTION_DATA( CWeaponShotgun )
 END_PREDICTION_DATA()
 
 LINK_ENTITY_TO_CLASS( weapon_shotgun, CWeaponShotgun );
@@ -1093,12 +1093,12 @@ public:
 LINK_ENTITY_TO_CLASS( weapon_flechette_shotgun, CWeaponFlechetteShotgun );
 //PRECACHE_WEAPON_REGISTER( weapon_flechette_shotgun );
 
-IMPLEMENT_NETWORKCLASS_ALIASED(WeaponFlechetteShotgun, DT_WeaponFlechetteShotgun)
+IMPLEMENT_NETWORKCLASS_ALIASED( WeaponFlechetteShotgun, DT_WeaponFlechetteShotgun )
 
-BEGIN_NETWORK_TABLE(CWeaponFlechetteShotgun, DT_WeaponFlechetteShotgun)
+BEGIN_NETWORK_TABLE( CWeaponFlechetteShotgun, DT_WeaponFlechetteShotgun )
 END_NETWORK_TABLE()
 
-BEGIN_PREDICTION_DATA(CWeaponFlechetteShotgun)
+BEGIN_PREDICTION_DATA( CWeaponFlechetteShotgun )
 END_PREDICTION_DATA()
 
 void CWeaponFlechetteShotgun::Precache( void )
@@ -1199,7 +1199,7 @@ void CWeaponFlechetteShotgun::PrimaryAttack( void )
 		}
 	}
 #endif
-
+	
 	pPlayer->ViewPunch(QAngle(random->RandomFloat(-4, -2), random->RandomFloat(-4, 4), 0)); // Breadman - values doubled
 
 #ifndef CLIENT_DLL

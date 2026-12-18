@@ -15,6 +15,8 @@
 #include "eventlist.h"
 #include "gamestringpool.h"
 #include "view.h"
+#include "input.h"
+#include "filesystem.h"
 #ifdef EZ2
 #include "view_scene.h"
 #include "viewrender.h"
@@ -35,12 +37,12 @@ extern ConVar sensitivity;
 
 ConVar cl_npc_speedmod_intime( "cl_npc_speedmod_intime", "0.25", FCVAR_CLIENTDLL | FCVAR_ARCHIVE );
 ConVar cl_npc_speedmod_outtime( "cl_npc_speedmod_outtime", "1.5", FCVAR_CLIENTDLL | FCVAR_ARCHIVE );
-static ConVar cl_playermodel("cl_playermodel", "models/bad_cop.mdl", FCVAR_USERINFO | FCVAR_ARCHIVE | FCVAR_SERVER_CAN_EXECUTE, "Default Player Model");
+static ConVar cl_playermodel( "cl_playermodel", "models/bad_cop.mdl", FCVAR_USERINFO | FCVAR_ARCHIVE | FCVAR_SERVER_CAN_EXECUTE, "Default Player Model" );
 
 IMPLEMENT_CLIENTCLASS_DT(C_BaseHLPlayer, DT_HL2_Player, CHL2_Player)
 	RecvPropDataTable( RECVINFO_DT(m_HL2Local),0, &REFERENCE_RECV_TABLE(DT_HL2Local) ),
 	RecvPropBool( RECVINFO( m_fIsSprinting ) ),
-	RecvPropEHandle(RECVINFO(m_hRagdoll)),
+	RecvPropEHandle( RECVINFO( m_hRagdoll ) ),
 #ifdef MAPBASE
 	RecvPropInt( RECVINFO( m_nProtagonistIndex ) ),
 #endif
@@ -93,10 +95,6 @@ C_BaseHLPlayer::C_BaseHLPlayer()
 	m_flSpeedMod		= cl_forwardspeed.GetFloat();
 	m_iIDEntIndex = 0;
 
-	// Player models have hand and foot IK which isn't set up for networked players,
-	// stretching limbs toward the world origin (C_HL2MP_Player does the same)
-	m_EntClientFlags |= ENTCLIENTFLAG_DONTUSEIK;
-
 #ifdef MAPBASE
 	ConVarRef scissor("r_flashlightscissor");
 	scissor.SetValue("0");
@@ -141,28 +139,28 @@ int C_BaseHLPlayer::GetIDTarget() const
 
 void C_BaseHLPlayer::UpdateIDTarget()
 {
-	if (!IsLocalPlayer())
+	if ( !IsLocalPlayer() )
 		return;
 
 	// Clear old target and find a new one
 	m_iIDEntIndex = 0;
 
 	// don't show IDs in chase spec mode
-	if (GetObserverMode() == OBS_MODE_CHASE ||
-		GetObserverMode() == OBS_MODE_DEATHCAM)
+	if ( GetObserverMode() == OBS_MODE_CHASE ||
+		GetObserverMode() == OBS_MODE_DEATHCAM )
 		return;
 
 	trace_t tr;
 	Vector vecStart, vecEnd;
-	VectorMA(MainViewOrigin(), 1500, MainViewForward(), vecEnd);
-	VectorMA(MainViewOrigin(), 10, MainViewForward(), vecStart);
-	UTIL_TraceLine(vecStart, vecEnd, MASK_SOLID, this, COLLISION_GROUP_NONE, &tr);
+	VectorMA( MainViewOrigin(), 1500, MainViewForward(), vecEnd );
+	VectorMA( MainViewOrigin(), 10, MainViewForward(), vecStart );
+	UTIL_TraceLine( vecStart, vecEnd, MASK_SOLID, this, COLLISION_GROUP_NONE, &tr );
 
-	if (!tr.startsolid && tr.DidHitNonWorldEntity())
+	if ( !tr.startsolid && tr.DidHitNonWorldEntity() )
 	{
 		C_BaseEntity *pEntity = tr.m_pEnt;
 
-		if (pEntity && (pEntity != this))
+		if ( pEntity && ( pEntity != this ) )
 		{
 			m_iIDEntIndex = pEntity->entindex();
 		}
@@ -236,53 +234,53 @@ float C_BaseHLPlayer::GetZoom( void )
 }
 
 
-Vector C_BaseHLPlayer::GetAttackSpread(CBaseCombatWeapon *pWeapon, CBaseEntity *pTarget)
+Vector C_BaseHLPlayer::GetAttackSpread( CBaseCombatWeapon *pWeapon, CBaseEntity *pTarget )
 {
-	if (pWeapon)
-		return pWeapon->GetBulletSpread(WEAPON_PROFICIENCY_PERFECT);
+	if ( pWeapon )
+		return pWeapon->GetBulletSpread( WEAPON_PROFICIENCY_PERFECT );
 
 	return VECTOR_CONE_15DEGREES;
 }
-ConVar sv_player_kick_default_modelname("sv_player_kick_default_modelname", "models/weapons/ez2/v_kick.mdl", FCVAR_REPLICATED, "Default filename of model to use for kick animation - can be overridden in map");
-void C_BaseHLPlayer::Precache(void)
+ConVar sv_player_kick_default_modelname( "sv_player_kick_default_modelname", "models/weapons/ez2/v_kick.mdl", FCVAR_REPLICATED, "Default filename of model to use for kick animation - can be overridden in map" );
+void C_BaseHLPlayer::Precache( void )
 {
 	BaseClass::Precache();
 
-	if (m_LegModelName == NULL_STRING)
+	if ( m_LegModelName == NULL_STRING )
 	{
-		m_LegModelName = AllocPooledString(sv_player_kick_default_modelname.GetString());
+		m_LegModelName = AllocPooledString( sv_player_kick_default_modelname.GetString() );
 	}
 }
-ConVar sv_player_kick_attack_enabled("sv_player_kick_attack_enabled", "1", FCVAR_REPLICATED);
+ConVar sv_player_kick_attack_enabled( "sv_player_kick_attack_enabled", "1", FCVAR_REPLICATED );
 void C_BaseHLPlayer::HandleKickAttack()
 {
-	if (!sv_player_kick_attack_enabled.GetBool() && !IsInAVehicle())
+	if ( !sv_player_kick_attack_enabled.GetBool() && !IsInAVehicle() )
 		return;
 
 	// Door kick!
-	if (gpGlobals->curtime >= m_flNextAttack && gpGlobals->curtime >= m_flNextKickAttack && !IsInAVehicle() && m_nButtons & IN_ATTACK3)
+	if ( gpGlobals->curtime >= m_flNextAttack && gpGlobals->curtime >= m_flNextKickAttack && !IsInAVehicle() && m_nButtons & IN_ATTACK3 )
 	{
 		// Viewpunch
 		QAngle punchAng;
-		punchAng.x = random->RandomFloat(2.0f, 3.0f);
-		punchAng.y = random->RandomFloat(-3.0f, -2.0f);
+		punchAng.x = random->RandomFloat( 2.0f, 3.0f );
+		punchAng.y = random->RandomFloat( -3.0f, -2.0f );
 		punchAng.z = 0.0f;
-		ViewPunch(punchAng);
+		ViewPunch( punchAng );
 
 		// Prevent all attacks for 1 second
 		m_flNextKickAttack = gpGlobals->curtime + 1.0f;
 		CBaseCombatWeapon * pWeapon = GetActiveWeapon();
-		if (pWeapon)
+		if ( pWeapon )
 		{
-			pWeapon->m_flNextPrimaryAttack = MAX(GetActiveWeapon()->m_flNextPrimaryAttack.Get(), m_flNextKickAttack);
-			pWeapon->m_flNextSecondaryAttack = MAX(GetActiveWeapon()->m_flNextSecondaryAttack.Get(), m_flNextKickAttack);
+			pWeapon->m_flNextPrimaryAttack = MAX( GetActiveWeapon()->m_flNextPrimaryAttack.Get(), m_flNextKickAttack );
+			pWeapon->m_flNextSecondaryAttack = MAX( GetActiveWeapon()->m_flNextSecondaryAttack.Get(), m_flNextKickAttack );
 
-			CBaseHLCombatWeapon * pHLWeapon = dynamic_cast<CBaseHLCombatWeapon *>(pWeapon);
+			CBaseHLCombatWeapon * pHLWeapon = dynamic_cast<CBaseHLCombatWeapon *>( pWeapon );
 
 			// Lower the weapon if possible
-			if (pHLWeapon)
+			if ( pHLWeapon )
 			{
-				if (pHLWeapon->CanLower() && !pHLWeapon->WeaponShouldBeLowered())
+				if ( pHLWeapon->CanLower() && !pHLWeapon->WeaponShouldBeLowered() )
 				{
 					pHLWeapon->Lower();
 					m_bKickWeaponLowered = true;
@@ -290,16 +288,16 @@ void C_BaseHLPlayer::HandleKickAttack()
 			}
 		}
 
-		EmitSound("EZ2Player.KickSwing");
+		EmitSound( "EZ2Player.KickSwing" );
 
 		StartKickAnimation();
 	}
-	else if (m_bKickWeaponLowered && gpGlobals->curtime <= m_flNextKickAttack)
+	else if ( m_bKickWeaponLowered && gpGlobals->curtime <= m_flNextKickAttack )
 	{
-		CBaseHLCombatWeapon * pHLWeapon = dynamic_cast<CBaseHLCombatWeapon *>(GetActiveWeapon());
+		CBaseHLCombatWeapon * pHLWeapon = dynamic_cast<CBaseHLCombatWeapon *>( GetActiveWeapon() );
 
 		// Lower the weapon if possible
-		if (pHLWeapon && pHLWeapon->m_flNextPrimaryAttack <= gpGlobals->curtime)
+		if ( pHLWeapon && pHLWeapon->m_flNextPrimaryAttack <= gpGlobals->curtime )
 		{
 			pHLWeapon->Ready();
 			m_bKickWeaponLowered = false;
@@ -309,36 +307,36 @@ void C_BaseHLPlayer::HandleKickAttack()
 
 // Should these be separate from g_bludgeonMins and g_bludgeonMaxs in basebludgeonweapon?
 #define KICK_HULL_DIM		16
-static const Vector g_kickMins(-KICK_HULL_DIM, -KICK_HULL_DIM, -KICK_HULL_DIM);
-static const Vector g_kickMaxs(KICK_HULL_DIM, KICK_HULL_DIM, KICK_HULL_DIM);
+static const Vector g_kickMins( -KICK_HULL_DIM, -KICK_HULL_DIM, -KICK_HULL_DIM );
+static const Vector g_kickMaxs( KICK_HULL_DIM, KICK_HULL_DIM, KICK_HULL_DIM );
 
-void C_BaseHLPlayer::TraceKickAttack(CBaseEntity* pKickedEntity)
+void C_BaseHLPlayer::TraceKickAttack( CBaseEntity* pKickedEntity )
 {
-	Vector vecSrc = GetFlags() & FL_DUCKING ? EyePosition() : EyePosition() - Vector(0, 0, 32);
-	Vector vecAim = BaseClass::GetAutoaimVector(AUTOAIM_SCALE_DEFAULT);
-	Vector vecEnd = EyePosition() + (vecAim * 80);
+	Vector vecSrc = GetFlags() & FL_DUCKING ? EyePosition() : EyePosition() - Vector( 0, 0, 32 );
+	Vector vecAim = BaseClass::GetAutoaimVector( AUTOAIM_SCALE_DEFAULT );
+	Vector vecEnd = EyePosition() + ( vecAim * 80 );
 
 	trace_t tr;
 
-	UTIL_TraceLine(vecSrc, vecEnd, MASK_SHOT_HULL, this, COLLISION_GROUP_NONE, &tr);
+	UTIL_TraceLine( vecSrc, vecEnd, MASK_SHOT_HULL, this, COLLISION_GROUP_NONE, &tr );
 
 	// If the ray trace didn't hit anything, use a hull trace based on bludgeon weapons
-	if (tr.fraction == 1.0)
+	if ( tr.fraction == 1.0 )
 	{
 		float bludgeonHullRadius = 1.732f * KICK_HULL_DIM;  // hull is +/- 16, so use cuberoot of 2 to determine how big the hull is from center to the corner point
 		// Back off by hull "radius"
 		vecEnd -= vecAim * bludgeonHullRadius;
 
-		UTIL_TraceHull(vecSrc, vecEnd, g_kickMins, g_kickMaxs, MASK_SHOT_HULL, this, COLLISION_GROUP_NONE, &tr);
-		if (tr.fraction < 1.0 && tr.m_pEnt)
+		UTIL_TraceHull( vecSrc, vecEnd, g_kickMins, g_kickMaxs, MASK_SHOT_HULL, this, COLLISION_GROUP_NONE, &tr );
+		if ( tr.fraction < 1.0 && tr.m_pEnt )
 		{
 			Vector vecToTarget = tr.m_pEnt->GetAbsOrigin() - vecSrc;
-			VectorNormalize(vecToTarget);
+			VectorNormalize( vecToTarget );
 
-			float dot = vecToTarget.Dot(vecAim);
+			float dot = vecToTarget.Dot( vecAim );
 
 			// YWB:  Make sure they are sort of facing the guy at least...
-			if (dot < 0.70721f)
+			if ( dot < 0.70721f )
 			{
 				// Force amiss
 				tr.fraction = 1.0f;
@@ -346,22 +344,22 @@ void C_BaseHLPlayer::TraceKickAttack(CBaseEntity* pKickedEntity)
 		}
 	}
 
-	if (pKickedEntity == NULL)
+	if ( pKickedEntity == NULL )
 	{
 		pKickedEntity = tr.m_pEnt;
 	}
 
-	if (pKickedEntity != NULL)
+	if ( pKickedEntity != NULL )
 	{
-		EmitSound("EZ2Player.KickHit");
+		EmitSound( "EZ2Player.KickHit" );
 	}
 	else
 	{
-		EmitSound("EZ2Player.KickMiss");
+		EmitSound( "EZ2Player.KickMiss" );
 	}
 }
 
-void C_BaseHLPlayer::StartKickAnimation(void)
+void C_BaseHLPlayer::StartKickAnimation( void )
 {
 	/*
 	MDLCACHE_CRITICAL_SECTION();
@@ -388,7 +386,7 @@ void C_BaseHLPlayer::StartKickAnimation(void)
 	*/
 }
 
-void C_BaseHLPlayer::HandleKickAnimation(void)
+void C_BaseHLPlayer::HandleKickAnimation( void )
 {
 	/*
 	CBaseViewModel *pVM = GetViewModel(2);
@@ -402,7 +400,7 @@ void C_BaseHLPlayer::HandleKickAnimation(void)
 		{
 			pVM->SetPlaybackRate(0.0f);
 
-			// Destroy the kick viewmodel. 
+			// Destroy the kick viewmodel.
 			// This should prevent the kick animation from firing off after level transitions.
 			//pVM->SUB_Remove();
 		}
@@ -422,7 +420,7 @@ void C_BaseHLPlayer::ItemPostFrame()
 
 }
 
-void C_BaseHLPlayer::HandleAnimEvent(animevent_t *pEvent)
+void C_BaseHLPlayer::HandleAnimEvent( animevent_t *pEvent )
 {
 	/*
 	if (pEvent->event == AE_KICKATTACK)
@@ -468,19 +466,19 @@ int C_BaseHLPlayer::DrawModel( int flags )
 	return iret;
 }
 
-bool C_BaseHLPlayer::ShouldDraw(void)
+bool C_BaseHLPlayer::ShouldDraw( void )
 {
 	// If we're dead, our ragdoll will be drawn for us instead.
-	if (!IsAlive())
+	if ( !IsAlive() )
 		return false;
 
 	//	if( GetTeamNumber() == TEAM_SPECTATOR )
 	//		return false;
 
-	if (IsLocalPlayer() && IsRagdoll())
+	if ( IsLocalPlayer() && IsRagdoll() )
 		return true;
 
-	if (IsRagdoll())
+	if ( IsRagdoll() )
 		return false;
 
 	return BaseClass::ShouldDraw();
@@ -1030,11 +1028,13 @@ void C_BaseHLPlayer::BuildTransformations( CStudioHdr *hdr, Vector *pos, Quatern
 
 #ifdef SP_ANIM_STATE
 //-----------------------------------------------------------------------------
-// Purpose: 
+// Purpose: The jump offset sinks the playermodel below the floor so its tucked-up jump pose
+//			doesn't clip into a first-person camera. It only applies when this player is being
+//			viewed in first person; third person and other players see the model where it is.
 //-----------------------------------------------------------------------------
 const Vector &C_BaseHLPlayer::GetRenderOrigin()
 {
-	if (m_flAnimRenderZ != 0.0f)
+	if ( m_flAnimRenderZ != 0.0f && InFirstPersonView() )
 	{
 		static Vector vecRender;
 		vecRender = BaseClass::GetRenderOrigin();
@@ -1102,7 +1102,7 @@ C_BaseAnimating *C_BaseHLPlayer::BecomeRagdollOnClient()
 
 IRagdoll* C_BaseHLPlayer::GetRepresentativeRagdoll() const
 {
-	if (m_hRagdoll.Get())
+	if ( m_hRagdoll.Get() )
 	{
 		C_EZ2MPRagdoll *pRagdoll = (C_EZ2MPRagdoll*)m_hRagdoll.Get();
 
@@ -1114,13 +1114,13 @@ IRagdoll* C_BaseHLPlayer::GetRepresentativeRagdoll() const
 	}
 }
 
-IMPLEMENT_CLIENTCLASS_DT_NOBASE(C_EZ2MPRagdoll, DT_EZ2MPRagdoll, CEZ2MPRagdoll)
-RecvPropVector(RECVINFO(m_vecRagdollOrigin)),
-RecvPropEHandle(RECVINFO(m_hPlayer)),
-RecvPropInt(RECVINFO(m_nModelIndex)),
-RecvPropInt(RECVINFO(m_nForceBone)),
-RecvPropVector(RECVINFO(m_vecForce)),
-RecvPropVector(RECVINFO(m_vecRagdollVelocity))
+IMPLEMENT_CLIENTCLASS_DT_NOBASE( C_EZ2MPRagdoll, DT_EZ2MPRagdoll, CEZ2MPRagdoll )
+RecvPropVector( RECVINFO( m_vecRagdollOrigin ) ),
+RecvPropEHandle( RECVINFO( m_hPlayer ) ),
+RecvPropInt( RECVINFO( m_nModelIndex ) ),
+RecvPropInt( RECVINFO( m_nForceBone ) ),
+RecvPropVector( RECVINFO( m_vecForce ) ),
+RecvPropVector( RECVINFO( m_vecRagdollVelocity ) )
 END_RECV_TABLE()
 
 
@@ -1132,66 +1132,66 @@ C_EZ2MPRagdoll::C_EZ2MPRagdoll()
 
 C_EZ2MPRagdoll::~C_EZ2MPRagdoll()
 {
-	PhysCleanupFrictionSounds(this);
+	PhysCleanupFrictionSounds( this );
 
-	if (m_hPlayer)
+	if ( m_hPlayer )
 	{
 		m_hPlayer->CreateModelInstance();
 	}
 }
 
-void C_EZ2MPRagdoll::Interp_Copy(C_BaseAnimatingOverlay *pSourceEntity)
+void C_EZ2MPRagdoll::Interp_Copy( C_BaseAnimatingOverlay *pSourceEntity )
 {
-	if (!pSourceEntity)
+	if ( !pSourceEntity )
 		return;
 
 	VarMapping_t *pSrc = pSourceEntity->GetVarMapping();
 	VarMapping_t *pDest = GetVarMapping();
 
 	// Find all the VarMapEntry_t's that represent the same variable.
-	for (int i = 0; i < pDest->m_Entries.Count(); i++)
+	for ( int i = 0; i < pDest->m_Entries.Count(); i++ )
 	{
 		VarMapEntry_t *pDestEntry = &pDest->m_Entries[i];
 		const char *pszName = pDestEntry->watcher->GetDebugName();
-		for (int j = 0; j < pSrc->m_Entries.Count(); j++)
+		for ( int j = 0; j < pSrc->m_Entries.Count(); j++ )
 		{
 			VarMapEntry_t *pSrcEntry = &pSrc->m_Entries[j];
-			if (!Q_strcmp(pSrcEntry->watcher->GetDebugName(), pszName))
+			if ( !Q_strcmp( pSrcEntry->watcher->GetDebugName(), pszName ) )
 			{
-				pDestEntry->watcher->Copy(pSrcEntry->watcher);
+				pDestEntry->watcher->Copy( pSrcEntry->watcher );
 				break;
 			}
 		}
 	}
 }
 
-void C_EZ2MPRagdoll::ImpactTrace(trace_t *pTrace, int iDamageType, const char *pCustomImpactName)
+void C_EZ2MPRagdoll::ImpactTrace( trace_t *pTrace, int iDamageType, const char *pCustomImpactName )
 {
 	IPhysicsObject *pPhysicsObject = VPhysicsGetObject();
 
-	if (!pPhysicsObject)
+	if ( !pPhysicsObject )
 		return;
 
 	Vector dir = pTrace->endpos - pTrace->startpos;
 
-	if (iDamageType == DMG_BLAST)
+	if ( iDamageType == DMG_BLAST )
 	{
 		dir *= 4000;  // adjust impact strenght
 
 		// apply force at object mass center
-		pPhysicsObject->ApplyForceCenter(dir);
+		pPhysicsObject->ApplyForceCenter( dir );
 	}
 	else
 	{
 		Vector hitpos;
 
-		VectorMA(pTrace->startpos, pTrace->fraction, dir, hitpos);
-		VectorNormalize(dir);
+		VectorMA( pTrace->startpos, pTrace->fraction, dir, hitpos );
+		VectorNormalize( dir );
 
 		dir *= 4000;  // adjust impact strenght
 
 		// apply force where we hit it
-		pPhysicsObject->ApplyForceOffset(dir, hitpos);
+		pPhysicsObject->ApplyForceOffset( dir, hitpos );
 
 		// Blood spray!
 		//		FX_CS_BloodSpray( hitpos, dir, 10 );
@@ -1200,39 +1200,39 @@ void C_EZ2MPRagdoll::ImpactTrace(trace_t *pTrace, int iDamageType, const char *p
 	m_pRagdoll->ResetRagdollSleepAfterTime();
 }
 
-void C_BaseHLPlayer::CalcView(Vector &eyeOrigin, QAngle &eyeAngles, float &zNear, float &zFar, float &fov)
+void C_BaseHLPlayer::CalcView( Vector &eyeOrigin, QAngle &eyeAngles, float &zNear, float &zFar, float &fov )
 {
-	if (m_lifeState != LIFE_ALIVE && !IsObserver())
+	if ( m_lifeState != LIFE_ALIVE && !IsObserver() )
 	{
 		Vector origin = EyePosition();
 
 		IRagdoll *pRagdoll = GetRepresentativeRagdoll();
 
-		if (pRagdoll)
+		if ( pRagdoll )
 		{
 			origin = pRagdoll->GetRagdollOrigin();
-			origin.z += VEC_DEAD_VIEWHEIGHT_SCALED(this).z; // look over ragdoll, not through
+			origin.z += VEC_DEAD_VIEWHEIGHT_SCALED( this ).z; // look over ragdoll, not through
 		}
 
-		BaseClass::CalcView(eyeOrigin, eyeAngles, zNear, zFar, fov);
+		BaseClass::CalcView( eyeOrigin, eyeAngles, zNear, zFar, fov );
 
 		eyeOrigin = origin;
 
 		Vector vForward;
-		AngleVectors(eyeAngles, &vForward);
+		AngleVectors( eyeAngles, &vForward );
 
-		VectorNormalize(vForward);
-		VectorMA(origin, -CHASE_CAM_DISTANCE_MAX, vForward, eyeOrigin);
+		VectorNormalize( vForward );
+		VectorMA( origin, -CHASE_CAM_DISTANCE_MAX, vForward, eyeOrigin );
 
-		Vector WALL_MIN(-WALL_OFFSET, -WALL_OFFSET, -WALL_OFFSET);
-		Vector WALL_MAX(WALL_OFFSET, WALL_OFFSET, WALL_OFFSET);
+		Vector WALL_MIN( -WALL_OFFSET, -WALL_OFFSET, -WALL_OFFSET );
+		Vector WALL_MAX( WALL_OFFSET, WALL_OFFSET, WALL_OFFSET );
 
 		trace_t trace; // clip against world
-		C_BaseEntity::PushEnableAbsRecomputations(false); // HACK don't recompute positions while doing RayTrace
-		UTIL_TraceHull(origin, eyeOrigin, WALL_MIN, WALL_MAX, MASK_SOLID_BRUSHONLY, this, COLLISION_GROUP_NONE, &trace);
+		C_BaseEntity::PushEnableAbsRecomputations( false ); // HACK don't recompute positions while doing RayTrace
+		UTIL_TraceHull( origin, eyeOrigin, WALL_MIN, WALL_MAX, MASK_SOLID_BRUSHONLY, this, COLLISION_GROUP_NONE, &trace );
 		C_BaseEntity::PopEnableAbsRecomputations();
 
-		if (trace.fraction < 1.0)
+		if ( trace.fraction < 1.0 )
 		{
 			eyeOrigin = trace.endpos;
 		}
@@ -1240,74 +1240,74 @@ void C_BaseHLPlayer::CalcView(Vector &eyeOrigin, QAngle &eyeAngles, float &zNear
 		return;
 	}
 
-	BaseClass::CalcView(eyeOrigin, eyeAngles, zNear, zFar, fov);
+	BaseClass::CalcView( eyeOrigin, eyeAngles, zNear, zFar, fov );
 }
 
 
-void C_EZ2MPRagdoll::CreateEZ2MPRagdoll(void)
+void C_EZ2MPRagdoll::CreateEZ2MPRagdoll( void )
 {
 	// First, initialize all our data. If we have the player's entity on our client,
 	// then we can make ourselves start out exactly where the player is.
-	C_BaseHLPlayer *pPlayer = dynamic_cast< C_BaseHLPlayer* >(m_hPlayer.Get());
+	C_BaseHLPlayer *pPlayer = dynamic_cast< C_BaseHLPlayer* >( m_hPlayer.Get() );
 
-	if (pPlayer && !pPlayer->IsDormant())
+	if ( pPlayer && !pPlayer->IsDormant() )
 	{
 		// move my current model instance to the ragdoll's so decals are preserved.
-		pPlayer->SnatchModelInstance(this);
+		pPlayer->SnatchModelInstance( this );
 
 		VarMapping_t *varMap = GetVarMapping();
 
 		// Copy all the interpolated vars from the player entity.
 		// The entity uses the interpolated history to get bone velocity.
-		bool bRemotePlayer = (pPlayer != C_BasePlayer::GetLocalPlayer());
-		if (bRemotePlayer)
+		bool bRemotePlayer = ( pPlayer != C_BasePlayer::GetLocalPlayer() );
+		if ( bRemotePlayer )
 		{
-			Interp_Copy(pPlayer);
+			Interp_Copy( pPlayer );
 
-			SetAbsAngles(pPlayer->GetRenderAngles());
+			SetAbsAngles( pPlayer->GetRenderAngles() );
 			GetRotationInterpolator().Reset();
 
 			m_flAnimTime = pPlayer->m_flAnimTime;
-			SetSequence(pPlayer->GetSequence());
+			SetSequence( pPlayer->GetSequence() );
 			m_flPlaybackRate = pPlayer->GetPlaybackRate();
 		}
 		else
 		{
 			// This is the local player, so set them in a default
 			// pose and slam their velocity, angles and origin
-			SetAbsOrigin(m_vecRagdollOrigin);
+			SetAbsOrigin( m_vecRagdollOrigin );
 
-			SetAbsAngles(pPlayer->GetRenderAngles());
+			SetAbsAngles( pPlayer->GetRenderAngles() );
 
-			SetAbsVelocity(m_vecRagdollVelocity);
+			SetAbsVelocity( m_vecRagdollVelocity );
 
 			int iSeq = pPlayer->GetSequence();
-			if (iSeq == -1)
+			if ( iSeq == -1 )
 			{
-				Assert(false);	// missing walk_lower?
+				Assert( false );	// missing walk_lower?
 				iSeq = 0;
 			}
 
-			SetSequence(iSeq);	// walk_lower, basic pose
-			SetCycle(0.0);
+			SetSequence( iSeq );	// walk_lower, basic pose
+			SetCycle( 0.0 );
 
-			Interp_Reset(varMap);
+			Interp_Reset( varMap );
 		}
 	}
 	else
 	{
 		// overwrite network origin so later interpolation will
 		// use this position
-		SetNetworkOrigin(m_vecRagdollOrigin);
+		SetNetworkOrigin( m_vecRagdollOrigin );
 
-		SetAbsOrigin(m_vecRagdollOrigin);
-		SetAbsVelocity(m_vecRagdollVelocity);
+		SetAbsOrigin( m_vecRagdollOrigin );
+		SetAbsVelocity( m_vecRagdollVelocity );
 
-		Interp_Reset(GetVarMapping());
+		Interp_Reset( GetVarMapping() );
 
 	}
 
-	SetModelIndex(m_nModelIndex);
+	SetModelIndex( m_nModelIndex );
 
 	// Make us a ragdoll..
 	m_nRenderFX = kRenderFxRagdoll;
@@ -1317,24 +1317,24 @@ void C_EZ2MPRagdoll::CreateEZ2MPRagdoll(void)
 	matrix3x4_t currentBones[MAXSTUDIOBONES];
 	const float boneDt = 0.05f;
 
-	if (pPlayer && !pPlayer->IsDormant())
+	if ( pPlayer && !pPlayer->IsDormant() )
 	{
-		pPlayer->GetRagdollInitBoneArrays(boneDelta0, boneDelta1, currentBones, boneDt);
+		pPlayer->GetRagdollInitBoneArrays( boneDelta0, boneDelta1, currentBones, boneDt );
 	}
 	else
 	{
-		GetRagdollInitBoneArrays(boneDelta0, boneDelta1, currentBones, boneDt);
+		GetRagdollInitBoneArrays( boneDelta0, boneDelta1, currentBones, boneDt );
 	}
 
-	InitAsClientRagdoll(boneDelta0, boneDelta1, currentBones, boneDt);
+	InitAsClientRagdoll( boneDelta0, boneDelta1, currentBones, boneDt );
 }
 
 
-void C_EZ2MPRagdoll::OnDataChanged(DataUpdateType_t type)
+void C_EZ2MPRagdoll::OnDataChanged( DataUpdateType_t type )
 {
-	BaseClass::OnDataChanged(type);
+	BaseClass::OnDataChanged( type );
 
-	if (type == DATA_UPDATE_CREATED)
+	if ( type == DATA_UPDATE_CREATED )
 	{
 		CreateEZ2MPRagdoll();
 	}
@@ -1345,9 +1345,9 @@ IRagdoll* C_EZ2MPRagdoll::GetIRagdoll() const
 	return m_pRagdoll;
 }
 
-void C_EZ2MPRagdoll::UpdateOnRemove(void)
+void C_EZ2MPRagdoll::UpdateOnRemove( void )
 {
-	VPhysicsSetObject(NULL);
+	VPhysicsSetObject( NULL );
 
 	BaseClass::UpdateOnRemove();
 }
@@ -1355,33 +1355,195 @@ void C_EZ2MPRagdoll::UpdateOnRemove(void)
 //-----------------------------------------------------------------------------
 // Purpose: clear out any face/eye values stored in the material system
 //-----------------------------------------------------------------------------
-void C_EZ2MPRagdoll::SetupWeights(const matrix3x4_t *pBoneToWorld, int nFlexWeightCount, float *pFlexWeights, float *pFlexDelayedWeights)
+void C_EZ2MPRagdoll::SetupWeights( const matrix3x4_t *pBoneToWorld, int nFlexWeightCount, float *pFlexWeights, float *pFlexDelayedWeights )
 {
-	BaseClass::SetupWeights(pBoneToWorld, nFlexWeightCount, pFlexWeights, pFlexDelayedWeights);
+	BaseClass::SetupWeights( pBoneToWorld, nFlexWeightCount, pFlexWeights, pFlexDelayedWeights );
 
 	static float destweight[128];
 	static bool bIsInited = false;
 
 	CStudioHdr *hdr = GetModelPtr();
-	if (!hdr)
+	if ( !hdr )
 		return;
 
 	int nFlexDescCount = hdr->numflexdesc();
-	if (nFlexDescCount)
+	if ( nFlexDescCount )
 	{
-		Assert(!pFlexDelayedWeights);
-		memset(pFlexWeights, 0, nFlexWeightCount * sizeof(float));
+		Assert( !pFlexDelayedWeights );
+		memset( pFlexWeights, 0, nFlexWeightCount * sizeof( float ) );
 	}
 
-	if (m_iEyeAttachment > 0)
+	if ( m_iEyeAttachment > 0 )
 	{
 		matrix3x4_t attToWorld;
-		if (GetAttachment(m_iEyeAttachment, attToWorld))
+		if ( GetAttachment( m_iEyeAttachment, attToWorld ) )
 		{
 			Vector local, tmp;
-			local.Init(1000.0f, 0.0f, 0.0f);
-			VectorTransform(local, attToWorld, tmp);
-			modelrender->SetViewTarget(GetModelPtr(), GetBody(), tmp);
+			local.Init( 1000.0f, 0.0f, 0.0f );
+			VectorTransform( local, attToWorld, tmp );
+			modelrender->SetViewTarget( GetModelPtr(), GetBody(), tmp );
 		}
 	}
+}
+
+//-----------------------------------------------------------------------------
+// Bone dump: cl_ez2coop_dumpbones prints a player's animation state along with the bones
+// of the player and everything attached to it (weapons, viewmodels, other children) to the
+// console and to ez2coop_bonedump.txt in the game folder. Bones that are far from their
+// parent, or sitting at the world origin, are marked.
+//-----------------------------------------------------------------------------
+static void BoneDumpPrintf( CUtlBuffer &buf, const char *pszFormat, ... )
+{
+	char szLine[1024];
+
+	va_list args;
+	va_start( args, pszFormat );
+	Q_vsnprintf( szLine, sizeof( szLine ), pszFormat, args );
+	va_end( args );
+
+	buf.PutString( szLine );
+	buf.PutString( "\n" );
+	Msg( "%s\n", szLine );
+}
+
+static void BoneDumpEntity( CUtlBuffer &buf, C_BaseAnimating *pAnimating, const char *pszRole )
+{
+	const Vector &vecOrigin = pAnimating->GetAbsOrigin();
+	const QAngle &angAngles = pAnimating->GetAbsAngles();
+	const Vector &vecRender = pAnimating->GetRenderOrigin();
+	C_BaseEntity *pParent = pAnimating->GetMoveParent();
+
+	BoneDumpPrintf( buf, "---- %s: %s #%d model '%s'", pszRole, pAnimating->GetClassname(), pAnimating->entindex(), STRING( pAnimating->GetModelName() ) );
+	BoneDumpPrintf( buf, "  abs origin ( %.1f %.1f %.1f ) angles ( %.1f %.1f %.1f ) render origin offset ( %.1f %.1f %.1f )",
+		vecOrigin.x, vecOrigin.y, vecOrigin.z, angAngles.x, angAngles.y, angAngles.z,
+		vecRender.x - vecOrigin.x, vecRender.y - vecOrigin.y, vecRender.z - vecOrigin.z );
+	BoneDumpPrintf( buf, "  effects 0x%x nodraw %d bonemerge %d move parent %s #%d model scale %.2f",
+		pAnimating->GetEffects(), pAnimating->IsEffectActive( EF_NODRAW ) ? 1 : 0, pAnimating->IsEffectActive( EF_BONEMERGE ) ? 1 : 0,
+		pParent ? pParent->GetClassname() : "none", pParent ? pParent->entindex() : -1, pAnimating->GetModelScale() );
+
+	CStudioHdr *pHdr = pAnimating->GetModelPtr();
+	if ( !pHdr )
+	{
+		BoneDumpPrintf( buf, "  no model header" );
+		return;
+	}
+
+	int nSequence = pAnimating->GetSequence();
+	BoneDumpPrintf( buf, "  sequence %d '%s' activity %s cycle %.3f bones %d",
+		nSequence, pAnimating->GetSequenceName( nSequence ), pAnimating->GetSequenceActivityName( nSequence ), pAnimating->GetCycle(), pHdr->numbones() );
+
+	for ( int i = 0; i < pHdr->GetNumPoseParameters(); i++ )
+	{
+		BoneDumpPrintf( buf, "  pose parameter %d %s = %.3f", i, pHdr->pPoseParameter( i ).pszName(), pAnimating->GetPoseParameter( i ) );
+	}
+
+	CUtlVector<Vector> bonePositions;
+	bonePositions.SetCount( pHdr->numbones() );
+	for ( int i = 0; i < pHdr->numbones(); i++ )
+	{
+		bonePositions[i] = vec3_origin;
+		if ( pHdr->boneFlags( i ) & BONE_USED_BY_ANYTHING )
+		{
+			matrix3x4_t boneToWorld;
+			pAnimating->GetBoneTransform( i, boneToWorld );
+			MatrixPosition( boneToWorld, bonePositions[i] );
+		}
+	}
+
+	int nSuspect = 0;
+	for ( int i = 0; i < pHdr->numbones(); i++ )
+	{
+		if ( !( pHdr->boneFlags( i ) & BONE_USED_BY_ANYTHING ) )
+			continue;
+
+		int iParent = pHdr->boneParent( i );
+		const Vector &vecBone = bonePositions[i];
+		float flBindLength = pHdr->pBone( i )->pos.Length() * pAnimating->GetModelScale();
+		float flFromParent = ( iParent >= 0 ) ? vecBone.DistTo( bonePositions[iParent] ) : vecBone.DistTo( vecOrigin );
+
+		const char *pszMark = "";
+		if ( !vecBone.IsValid() )
+		{
+			pszMark = " INVALID";
+		}
+		else if ( vecBone.LengthSqr() < 1.0f && vecOrigin.LengthSqr() > 64.0f * 64.0f )
+		{
+			pszMark = " AT-WORLD-ORIGIN";
+		}
+		else if ( flFromParent > flBindLength * 4.0f + 16.0f )
+		{
+			pszMark = " FAR-FROM-PARENT";
+		}
+
+		if ( pszMark[0] )
+		{
+			nSuspect++;
+		}
+
+		BoneDumpPrintf( buf, "  bone %2d %-36s parent %2d flags 0x%05x pos ( %.1f %.1f %.1f ) from parent %.1f bind %.1f%s",
+			i, pHdr->pBone( i )->pszName(), iParent, pHdr->boneFlags( i ), vecBone.x, vecBone.y, vecBone.z, flFromParent, flBindLength, pszMark );
+	}
+
+	BoneDumpPrintf( buf, "  suspect bones: %d", nSuspect );
+}
+
+CON_COMMAND( cl_ez2coop_dumpbones, "Dumps the animation state and bones of a player and everything attached to it to the console and ez2coop_bonedump.txt. Usage: cl_ez2coop_dumpbones [entindex] (defaults to the local player)" )
+{
+	C_BasePlayer *pPlayer = NULL;
+	if ( args.ArgC() > 1 )
+	{
+		pPlayer = ToBasePlayer( ClientEntityList().GetEnt( atoi( args.Arg( 1 ) ) ) );
+	}
+	else
+	{
+		pPlayer = C_BasePlayer::GetLocalPlayer();
+	}
+
+	if ( !pPlayer )
+	{
+		Msg( "No such player.\n" );
+		return;
+	}
+
+	CUtlBuffer buf( 0, 0, CUtlBuffer::TEXT_BUFFER );
+
+	BoneDumpPrintf( buf, "ez2coop bone dump, map %s, time %.2f", engine->GetLevelName(), gpGlobals->curtime );
+	BoneDumpPrintf( buf, "player #%d local %d first person view %d draws legs %d draws externally %d third person camera %d",
+		pPlayer->entindex(), pPlayer->IsLocalPlayer() ? 1 : 0, pPlayer->InFirstPersonView() ? 1 : 0,
+		pPlayer->DrawingLegs() ? 1 : 0, pPlayer->DrawingPlayerModelExternally() ? 1 : 0, ::input->CAM_IsThirdPerson() ? 1 : 0 );
+
+	CUtlVector<C_BaseEntity *> dumped;
+
+	dumped.AddToTail( pPlayer );
+	BoneDumpEntity( buf, pPlayer, "player" );
+
+	C_BaseCombatWeapon *pWeapon = pPlayer->GetActiveWeapon();
+	if ( pWeapon )
+	{
+		dumped.AddToTail( pWeapon );
+		BoneDumpEntity( buf, pWeapon, "active weapon" );
+	}
+
+	for ( int i = 0; i < MAX_VIEWMODELS; i++ )
+	{
+		C_BaseViewModel *pViewModel = pPlayer->GetViewModel( i, false );
+		if ( pViewModel && !dumped.HasElement( pViewModel ) )
+		{
+			dumped.AddToTail( pViewModel );
+			BoneDumpEntity( buf, pViewModel, "viewmodel" );
+		}
+	}
+
+	for ( C_BaseEntity *pChild = pPlayer->FirstMoveChild(); pChild; pChild = pChild->NextMovePeer() )
+	{
+		C_BaseAnimating *pChildAnimating = pChild->GetBaseAnimating();
+		if ( pChildAnimating && !dumped.HasElement( pChildAnimating ) )
+		{
+			dumped.AddToTail( pChildAnimating );
+			BoneDumpEntity( buf, pChildAnimating, "attached" );
+		}
+	}
+
+	filesystem->WriteFile( "ez2coop_bonedump.txt", "MOD", buf );
+	Msg( "Wrote ez2coop_bonedump.txt\n" );
 }

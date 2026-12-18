@@ -263,12 +263,12 @@ void CBasePlayer::ItemPostFrame()
 	// check if the player is using something
 	if ( m_hUseEntity != NULL )
 	{
-		Assert(!IsInAVehicle());
-		if (m_hUseEntity->IsFuncTank())
+		Assert( !IsInAVehicle() );
+		if ( m_hUseEntity->IsFuncTank() )
 		{
-			CFuncTank *pFuncTank = (CFuncTank*) m_hUseEntity.Get();
+			CFuncTank *pFuncTank = ( CFuncTank* ) m_hUseEntity.Get();
 #if defined( CLIENT_DLL )
-			if (pFuncTank->IsPredicted())
+			if ( pFuncTank->IsPredicted() )
 #endif
 			{
 				pFuncTank->ControllerPostFrame();
@@ -279,7 +279,6 @@ void CBasePlayer::ItemPostFrame()
 			ImpulseCommands();// this will call playerUse
 #endif
 			return;
-
 	}
 
     if ( gpGlobals->curtime < m_flNextAttack )

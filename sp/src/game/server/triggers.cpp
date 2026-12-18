@@ -3,6 +3,7 @@
 // Purpose: Spawn and use functions for editor-placed triggers.
 //
 //===========================================================================//
+
 #include "cbase.h"
 #include "ai_basenpc.h"
 #include "player.h"
@@ -1856,7 +1857,7 @@ void CChangeLevel::ChangeLevelNow( CBaseEntity *pActivator )
 	// If we're debugging, don't actually change level
 	if ( g_debug_transitions.GetInt() == 0 )
 	{
-		engine->ChangeLevel(st_szNextMap, NULL);
+		engine->ChangeLevel( st_szNextMap, NULL );
 	}
 	else
 	{
@@ -1877,7 +1878,7 @@ CChangeLevel::~CChangeLevel()
 {
 }
 
-ConVar sv_wait_at_changelevel("sv_wait_at_changelevel", "0", FCVAR_REPLICATED, "Set to 1 to make changelevel trigger wait for all players to be in it before actually changing the level");
+ConVar sv_wait_at_changelevel( "sv_wait_at_changelevel", "0", FCVAR_REPLICATED, "Set to 1 to make changelevel trigger wait for all players to be in it before actually changing the level" );
 //
 // GLOBALS ASSUMED SET:  st_szNextMap
 //
@@ -1886,29 +1887,32 @@ void CChangeLevel::TouchChangeLevel( CBaseEntity *pOther )
 	CBasePlayer *pPlayer = ToBasePlayer(pOther);
 	if ( !pPlayer )
 		return;
-	if (sv_wait_at_changelevel.GetInt() == 1)
+	if ( sv_wait_at_changelevel.GetInt() == 1 )
 	{
-		if (m_aPlayersInside.Find(pPlayer) == m_aPlayersInside.InvalidIndex()){
-			pPlayer->AddFlag(FL_FROZEN);
-			m_aPlayersInside.AddToTail(pPlayer);
+		if ( m_aPlayersInside.Find( pPlayer ) == m_aPlayersInside.InvalidIndex() )
+		{
+			pPlayer->AddFlag( FL_FROZEN );
+			m_aPlayersInside.AddToTail( pPlayer );
 		}
 
 		bool allPlayersIn = true;
-		for (int i = 1; i <= gpGlobals->maxClients; i++)
+		for ( int i = 1; i <= gpGlobals->maxClients; i++ )
 		{
-			CBasePlayer *pPlayer2 = UTIL_PlayerByIndex(i);
+			CBasePlayer *pPlayer2 = UTIL_PlayerByIndex( i );
 
-			if (!pPlayer2){
+			if ( !pPlayer2 )
+			{
 				continue;
 			}
 
-			if (m_aPlayersInside.Find(pPlayer2) == m_aPlayersInside.InvalidIndex()){
+			if ( m_aPlayersInside.Find( pPlayer2 ) == m_aPlayersInside.InvalidIndex() )
+			{
 				allPlayersIn = false;
 				break;
 			}
 		}
 
-		if (!allPlayersIn)
+		if ( !allPlayersIn )
 			return;
 	}
 
@@ -1931,11 +1935,11 @@ void CChangeLevel::TouchChangeLevel( CBaseEntity *pOther )
 		return;
 	}
 
-	for (int i = 0; i < m_aPlayersInside.Count(); i++)
+	for ( int i = 0; i < m_aPlayersInside.Count(); i++ )
 	{
-		CBasePlayer *player = m_aPlayersInside.Element(i);
-		if (player)
-			pPlayer->RemoveFlag(FL_FROZEN);
+		CBasePlayer *player = m_aPlayersInside.Element( i );
+		if ( player )
+			pPlayer->RemoveFlag( FL_FROZEN );
 	}
 	ChangeLevelNow( pOther );
 }
@@ -3408,42 +3412,43 @@ void CTriggerCamera::InputSetTrackSpeed( inputdata_t &inputdata )
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
-void CTriggerCamera::Enable(void)
+void CTriggerCamera::Enable( void )
 {
 	m_state = USE_ON;
 
-	if (!m_hPlayer || !m_hPlayer->IsPlayer())
+	if ( !m_hPlayer || !m_hPlayer->IsPlayer() )
 	{
 		m_hPlayer = UTIL_GetLocalPlayer();
 	}
 
-	if (!m_hPlayer)
+	if ( !m_hPlayer )
 	{
 		DispatchUpdateTransmitState();
 		return;
 	}
 
-	Assert(m_hPlayer->IsPlayer());
-	for (int i = 1; i <= gpGlobals->maxClients; i++)
+	Assert( m_hPlayer->IsPlayer() );
+	for ( int i = 1; i <= gpGlobals->maxClients; i++ )
 	{
-		CBasePlayer *pPlayer = UTIL_PlayerByIndex(i);
+		CBasePlayer *pPlayer = UTIL_PlayerByIndex( i );
 
-		if (!pPlayer){
+		if ( !pPlayer )
+		{
 			continue;
 		}
 
 		// if the player was already under control of a similar trigger, disable the previous trigger.
 		{
 			CBaseEntity *pPrevViewControl = pPlayer->GetViewEntity();
-			if (pPrevViewControl && pPrevViewControl != pPlayer)
+			if ( pPrevViewControl && pPrevViewControl != pPlayer )
 			{
-				CTriggerCamera *pOtherCamera = dynamic_cast<CTriggerCamera *>(pPrevViewControl);
-				if (pOtherCamera)
+				CTriggerCamera *pOtherCamera = dynamic_cast<CTriggerCamera *>( pPrevViewControl );
+				if ( pOtherCamera )
 				{
-					if (pOtherCamera == this)
+					if ( pOtherCamera == this )
 					{
 						// what the hell do you think you are doing?
-						Warning("Viewcontrol %s was enabled twice in a row!\n", GetDebugName());
+						Warning( "Viewcontrol %s was enabled twice in a row!\n", GetDebugName() );
 						return;
 					}
 					else
@@ -3457,41 +3462,41 @@ void CTriggerCamera::Enable(void)
 
 		m_nPlayerButtons = pPlayer->m_nButtons;
 
-
+	
 		// Make the player invulnerable while under control of the camera.  This will prevent situations where the player dies while under camera control but cannot restart their game due to disabled player inputs.
 		m_nOldTakeDamage = pPlayer->m_takedamage;
 		pPlayer->m_takedamage = DAMAGE_NO;
-
-		if (HasSpawnFlags(SF_CAMERA_PLAYER_NOT_SOLID))
+	
+		if ( HasSpawnFlags( SF_CAMERA_PLAYER_NOT_SOLID ) )
 		{
-			pPlayer->AddSolidFlags(FSOLID_NOT_SOLID);
+			pPlayer->AddSolidFlags( FSOLID_NOT_SOLID );
 		}
-
+	
 		m_flReturnTime = gpGlobals->curtime + m_flWait;
 		m_flSpeed = m_initialSpeed;
 		m_targetSpeed = m_initialSpeed;
 
 		// this pertains to view angles, not translation.
-		if (HasSpawnFlags(SF_CAMERA_PLAYER_SNAP_TO))
+		if ( HasSpawnFlags( SF_CAMERA_PLAYER_SNAP_TO ) )
 		{
 			m_bSnapToGoal = true;
 		}
 
 	#ifdef MAPBASE
-		if (HasSpawnFlags(SF_CAMERA_PLAYER_SETFOV))
+		if ( HasSpawnFlags( SF_CAMERA_PLAYER_SETFOV ) )
 		{
-			if (pPlayer)
+			if ( pPlayer )
 			{
-				if (pPlayer->GetFOVOwner() && (/*FClassnameIs( pPlayer->GetFOVOwner(), "point_viewcontrol_multiplayer" ) ||*/ FClassnameIs(pPlayer->GetFOVOwner(), "point_viewcontrol")))
+				if ( pPlayer->GetFOVOwner() && ( /*FClassnameIs( pPlayer->GetFOVOwner(), "point_viewcontrol_multiplayer" ) ||*/ FClassnameIs( pPlayer->GetFOVOwner(), "point_viewcontrol" ) ) )
 				{
 					pPlayer->ClearZoomOwner();
 				}
-				pPlayer->SetFOV(this, m_fov, m_fovSpeed);
+				pPlayer->SetFOV( this, m_fov, m_fovSpeed );
 			}
 		}
 	#endif
 
-		if (HasSpawnFlags(SF_CAMERA_PLAYER_TARGET))
+		if ( HasSpawnFlags( SF_CAMERA_PLAYER_TARGET ) )
 		{
 			m_hTarget = m_hPlayer;
 		}
@@ -3501,36 +3506,36 @@ void CTriggerCamera::Enable(void)
 		}
 
 		// If we don't have a target, ignore the attachment / etc
-		if (m_hTarget)
+		if ( m_hTarget )
 		{
 			m_iAttachmentIndex = 0;
-			if (m_iszTargetAttachment != NULL_STRING)
+			if ( m_iszTargetAttachment != NULL_STRING )
 			{
-				if (!m_hTarget->GetBaseAnimating())
+				if ( !m_hTarget->GetBaseAnimating() )
 				{
-					Warning("%s tried to target an attachment (%s) on target %s, which has no model.\n", GetClassname(), STRING(m_iszTargetAttachment), STRING(m_hTarget->GetEntityName()));
+					Warning( "%s tried to target an attachment (%s) on target %s, which has no model.\n", GetClassname(), STRING( m_iszTargetAttachment ), STRING( m_hTarget->GetEntityName() ) );
 				}
 				else
 				{
-					m_iAttachmentIndex = m_hTarget->GetBaseAnimating()->LookupAttachment(STRING(m_iszTargetAttachment));
-					if (m_iAttachmentIndex <= 0)
+					m_iAttachmentIndex = m_hTarget->GetBaseAnimating()->LookupAttachment( STRING( m_iszTargetAttachment ) );
+					if ( m_iAttachmentIndex <= 0 )
 					{
-						Warning("%s could not find attachment %s on target %s.\n", GetClassname(), STRING(m_iszTargetAttachment), STRING(m_hTarget->GetEntityName()));
+						Warning( "%s could not find attachment %s on target %s.\n", GetClassname(), STRING( m_iszTargetAttachment ), STRING( m_hTarget->GetEntityName() ) );
 					}
 				}
 			}
 		}
 
-		if (HasSpawnFlags(SF_CAMERA_PLAYER_TAKECONTROL))
+		if ( HasSpawnFlags( SF_CAMERA_PLAYER_TAKECONTROL ) )
 		{
-			pPlayer->EnableControl(FALSE);
+			pPlayer->EnableControl( FALSE );
 		}
 
-		if (i == 1)
+		if ( i == 1 )
 		{
-			if (m_sPath != NULL_STRING)
+			if ( m_sPath != NULL_STRING )
 			{
-				m_pPath = gEntList.FindEntityByName(NULL, m_sPath, NULL, pPlayer);
+				m_pPath = gEntList.FindEntityByName( NULL, m_sPath, NULL, pPlayer );
 			}
 			else
 			{
@@ -3538,11 +3543,11 @@ void CTriggerCamera::Enable(void)
 			}
 
 			m_flStopTime = gpGlobals->curtime;
-			if (m_pPath)
+			if ( m_pPath )
 			{
-				if (m_pPath->m_flSpeed != 0)
+				if ( m_pPath->m_flSpeed != 0 )
 					m_targetSpeed = m_pPath->m_flSpeed;
-
+		
 				m_flStopTime += m_pPath->GetDelay();
 			}
 
@@ -3550,66 +3555,66 @@ void CTriggerCamera::Enable(void)
 		// copy over player information. If we're interpolating from
 		// the player position, do something more elaborate.
 	#if HL2_EPISODIC
-		if (m_bInterpolatePosition)
+		if ( m_bInterpolatePosition )
 		{
 			// initialize the values we'll spline between
 			m_vStartPos = m_hPlayer->EyePosition();
 			m_vEndPos = GetAbsOrigin();
 			m_flInterpStartTime = gpGlobals->curtime;
-			UTIL_SetOrigin(this, m_hPlayer->EyePosition());
-			SetLocalAngles(QAngle(m_hPlayer->GetLocalAngles().x, m_hPlayer->GetLocalAngles().y, 0));
+			UTIL_SetOrigin( this, m_hPlayer->EyePosition() );
+			SetLocalAngles( QAngle( m_hPlayer->GetLocalAngles().x, m_hPlayer->GetLocalAngles().y, 0 ) );
 
-			SetAbsVelocity(vec3_origin);
+			SetAbsVelocity( vec3_origin );
 		}
 		else
 	#endif
-			if (HasSpawnFlags(SF_CAMERA_PLAYER_POSITION))
+			if ( HasSpawnFlags( SF_CAMERA_PLAYER_POSITION ) )
 			{
-				UTIL_SetOrigin(this, m_hPlayer->EyePosition());
-				SetLocalAngles(QAngle(m_hPlayer->GetLocalAngles().x, m_hPlayer->GetLocalAngles().y, 0));
-				SetAbsVelocity(m_hPlayer->GetAbsVelocity());
+				UTIL_SetOrigin( this, m_hPlayer->EyePosition() );
+				SetLocalAngles( QAngle( m_hPlayer->GetLocalAngles().x, m_hPlayer->GetLocalAngles().y, 0 ) );
+				SetAbsVelocity( m_hPlayer->GetAbsVelocity() );
 			}
 			else
 			{
-				SetAbsVelocity(vec3_origin);
+				SetAbsVelocity( vec3_origin );
 			}
 		}
 
 
 	#ifdef MAPBASE
-		if (!m_bDontSetPlayerView)
+		if ( !m_bDontSetPlayerView )
 	#endif
 		{
-			pPlayer->SetViewEntity(this);
+			pPlayer->SetViewEntity( this );
 
 			// Hide the player's viewmodel
-			if (pPlayer->GetActiveWeapon())
+			if ( pPlayer->GetActiveWeapon() )
 			{
-				pPlayer->GetActiveWeapon()->AddEffects(EF_NODRAW);
+				pPlayer->GetActiveWeapon()->AddEffects( EF_NODRAW );
 			}
 		}
 
-		if (i == 1)
+		if ( i == 1 )
 		{
 			// Only track if we have a target
-			if (m_hTarget)
+			if ( m_hTarget )
 			{
 				// follow the player down
-				SetThink(&CTriggerCamera::FollowTarget);
-				SetNextThink(gpGlobals->curtime);
+				SetThink( &CTriggerCamera::FollowTarget );
+				SetNextThink( gpGlobals->curtime );
 			}
 #ifdef MAPBASE
-			else if (m_pPath && HasSpawnFlags(SF_CAMERA_PLAYER_NEW_BEHAVIOR))
+			else if ( m_pPath && HasSpawnFlags( SF_CAMERA_PLAYER_NEW_BEHAVIOR ) )
 			{
 				// Move if we have a path
-				SetThink(&CTriggerCamera::MoveThink);
-				SetNextThink(gpGlobals->curtime);
+				SetThink( &CTriggerCamera::MoveThink );
+				SetNextThink( gpGlobals->curtime );
 			}
 #endif
 		}
 
 	#ifdef MAPBASE
-		m_OnStartFollow.FireOutput(pPlayer, this);
+		m_OnStartFollow.FireOutput( pPlayer, this );
 	#endif
 	}
 	m_moveDistance = 0;
@@ -3624,38 +3629,39 @@ void CTriggerCamera::Enable(void)
 void CTriggerCamera::Disable( void )
 {
 #ifdef MAPBASE
-	if (m_hPlayer)
+	if ( m_hPlayer )
 	{
-		for (int i = 1; i <= gpGlobals->maxClients; i++)
+		for ( int i = 1; i <= gpGlobals->maxClients; i++ )
 		{
-			CBasePlayer *pBasePlayer = UTIL_PlayerByIndex(i);
+			CBasePlayer *pBasePlayer = UTIL_PlayerByIndex( i );
 
-			if (!pBasePlayer){
+			if ( !pBasePlayer )
+			{
 				continue;
 			}
 
-			if (pBasePlayer->IsAlive())
+			if ( pBasePlayer->IsAlive() )
 			{
-				if (HasSpawnFlags(SF_CAMERA_PLAYER_NOT_SOLID))
+				if ( HasSpawnFlags( SF_CAMERA_PLAYER_NOT_SOLID ) )
 				{
-					pBasePlayer->RemoveSolidFlags(FSOLID_NOT_SOLID);
+					pBasePlayer->RemoveSolidFlags( FSOLID_NOT_SOLID );
 				}
 
-				if (HasSpawnFlags(SF_CAMERA_PLAYER_TAKECONTROL))
+				if ( HasSpawnFlags( SF_CAMERA_PLAYER_TAKECONTROL ) )
 				{
-					pBasePlayer->EnableControl(TRUE);
+					pBasePlayer->EnableControl( TRUE );
 				}
 
-				if (!m_bDontSetPlayerView)
+				if ( !m_bDontSetPlayerView )
 				{
-					pBasePlayer->SetViewEntity(NULL);
+					pBasePlayer->SetViewEntity( NULL );
 					pBasePlayer->m_Local.m_bDrawViewmodel = true;
 				}
 			}
 
-			if (HasSpawnFlags(SF_CAMERA_PLAYER_SETFOV))
+			if ( HasSpawnFlags( SF_CAMERA_PLAYER_SETFOV ) )
 			{
-				pBasePlayer->SetFOV(this, 0, m_fovSpeed);
+				pBasePlayer->SetFOV( this, 0, m_fovSpeed );
 			}
 
 			//return the player to previous takedamage state
@@ -3682,7 +3688,6 @@ void CTriggerCamera::Disable( void )
 		m_hPlayer->m_takedamage = m_nOldTakeDamage;
 	}
 #endif
-	
 
 	m_state = USE_OFF;
 	m_flReturnTime = gpGlobals->curtime;

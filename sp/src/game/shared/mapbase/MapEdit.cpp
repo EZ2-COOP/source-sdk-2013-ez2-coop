@@ -417,24 +417,25 @@ public:
 			else if (FStrEq(pNodeName, "edit"))
 			{
 				KeyValues *pName = pkvNode->GetFirstSubKey();
-				if (pName)
+				if ( pName )
 				{
 					pNodeName = pName->GetName();
 
 					CBaseEntity *pNode = NULL;
 
 					pNode = FindMapEditEntity(NULL, pNodeName, pName->GetString());
-					if (pNode)
+					if ( pNode )
 					{
 						DebugMsg("MapEdit Debug: Editing %s (%s)\n", pNodeName, pNode->GetDebugName());
 						pName = pName->GetNextKey();
-						while (pName)
+						while ( pName )
 						{
-							if (FStrEq(pName->GetName(), "values"))
+							if ( FStrEq( pName->GetName(), "values" ) )
 							{
-								DebugMsg("MapEdit Debug: Editing %s (%s) with values\n", pNodeName, pNode->GetDebugName());
-								ParseEntKVBlock(pNode, pName);
+								DebugMsg( "MapEdit Debug: Editing %s (%s) with values\n", pNodeName, pNode->GetDebugName() );
+								ParseEntKVBlock( pNode, pName );
 							}
+
 							pName = pName->GetNextKey();
 						}
 					}

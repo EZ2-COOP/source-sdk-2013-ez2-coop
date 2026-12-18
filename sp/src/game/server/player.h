@@ -1685,30 +1685,30 @@ enum
 //------------------------------------------------------------------------------
 // A small wrapper around SV_Move that never clips against the supplied entity.
 //------------------------------------------------------------------------------
-static bool TestEntityPosition(CBasePlayer *pPlayer)
+static bool TestEntityPosition( CBasePlayer *pPlayer )
 {
 	trace_t	trace;
-	UTIL_TraceEntity(pPlayer, pPlayer->GetAbsOrigin(), pPlayer->GetAbsOrigin(), MASK_PLAYERSOLID, &trace);
-	return (trace.startsolid == 0);
+	UTIL_TraceEntity( pPlayer, pPlayer->GetAbsOrigin(), pPlayer->GetAbsOrigin(), MASK_PLAYERSOLID, &trace );
+	return ( trace.startsolid == 0 );
 }
 
 
 //------------------------------------------------------------------------------
-// Searches along the direction ray in steps of "step" to see if 
+// Searches along the direction ray in steps of "step" to see if
 // the entity position is passible.
 // Used for putting the player in valid space when toggling off noclip mode.
 //------------------------------------------------------------------------------
-static int FindPassableSpace(CBasePlayer *pPlayer, const Vector& direction, float step, Vector& oldorigin)
+static int FindPassableSpace( CBasePlayer *pPlayer, const Vector& direction, float step, Vector& oldorigin )
 {
 	int i;
-	for (i = 0; i < 100; i++)
+	for ( i = 0; i < 100; i++ )
 	{
 		Vector origin = pPlayer->GetAbsOrigin();
-		VectorMA(origin, step, direction, origin);
-		pPlayer->SetAbsOrigin(origin);
-		if (TestEntityPosition(pPlayer))
+		VectorMA( origin, step, direction, origin );
+		pPlayer->SetAbsOrigin( origin );
+		if ( TestEntityPosition( pPlayer ) )
 		{
-			VectorCopy(pPlayer->GetAbsOrigin(), oldorigin);
+			VectorCopy( pPlayer->GetAbsOrigin(), oldorigin );
 			return 1;
 		}
 	}

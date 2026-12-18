@@ -252,8 +252,8 @@ void CCrossbowBolt::Precache( void )
 #else
 	if ( GetModelName() == NULL_STRING )
 	{
-		PrecacheModel(BOLT_MODEL);
-		SetModel(BOLT_MODEL);
+		PrecacheModel( BOLT_MODEL );
+		SetModel( BOLT_MODEL );
 	}
 	else
 	{

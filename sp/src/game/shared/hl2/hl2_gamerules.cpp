@@ -540,27 +540,27 @@ ConVar  alyx_darkness_force( "alyx_darkness_force", "0", FCVAR_CHEAT | FCVAR_REP
 
 		addDefault = true;
 
-		while ((pWeaponEntity = gEntList.FindEntityByClassname(pWeaponEntity, "game_player_equip")) != NULL)
+		while ( ( pWeaponEntity = gEntList.FindEntityByClassname( pWeaponEntity, "game_player_equip" ) ) != NULL )
 		{
-			pWeaponEntity->Touch(pPlayer);
+			pWeaponEntity->Touch( pPlayer );
 			addDefault = false;
 		}
 	}
 
 	extern ConVar friendlyfire;
-	bool CHalfLife2::FPlayerCanTakeDamage(CBasePlayer *pPlayer, CBaseEntity *pAttacker, const CTakeDamageInfo &info)
+	bool CHalfLife2::FPlayerCanTakeDamage( CBasePlayer *pPlayer, CBaseEntity *pAttacker, const CTakeDamageInfo &info )
 	{
-		if (pAttacker && PlayerRelationship(pPlayer, pAttacker) == GR_TEAMMATE && !info.IsForceFriendlyFire())
+		if ( pAttacker && PlayerRelationship( pPlayer, pAttacker ) == GR_TEAMMATE && !info.IsForceFriendlyFire() )
 		{
 			// my teammate hit me.
-			if ((friendlyfire.GetInt() == 0) && (pAttacker != pPlayer))
+			if ( ( friendlyfire.GetInt() == 0 ) && ( pAttacker != pPlayer ) )
 			{
 				// friendly fire is off, and this hit came from someone other than myself,  then don't get hurt
 				return false;
 			}
 		}
 
-		return BaseClass::FPlayerCanTakeDamage(pPlayer, pAttacker, info);
+		return BaseClass::FPlayerCanTakeDamage( pPlayer, pAttacker, info );
 	}
 
 	//-----------------------------------------------------------------------------
@@ -2460,7 +2460,7 @@ bool CHalfLife2::ShouldCollide( int collisionGroup0, int collisionGroup1 )
 		collisionGroup0 = collisionGroup1;
 		collisionGroup1 = tmp;
 	}
-
+	
 	// Prevent the player movement from colliding with spit globs (caused the player to jump on top of globs while in water)
 	if ( collisionGroup0 == COLLISION_GROUP_PLAYER_MOVEMENT && collisionGroup1 == HL2COLLISION_GROUP_SPIT )
 		return false;
@@ -2476,24 +2476,24 @@ bool CHalfLife2::ShouldCollide( int collisionGroup0, int collisionGroup1 )
 		collisionGroup1 = COLLISION_GROUP_PLAYER;
 	}
 
-	if (((collisionGroup0 == COLLISION_GROUP_PLAYER) || (collisionGroup0 == COLLISION_GROUP_PLAYER_MOVEMENT_ALT)) &&
-		collisionGroup1 == COLLISION_GROUP_PLAYER_MOVEMENT_ALT2)
+	if ( ( ( collisionGroup0 == COLLISION_GROUP_PLAYER ) || ( collisionGroup0 == COLLISION_GROUP_PLAYER_MOVEMENT_ALT ) ) &&
+		collisionGroup1 == COLLISION_GROUP_PLAYER_MOVEMENT_ALT2 )
 	{
 		return true;
 	}
 
-	if (((collisionGroup0 == COLLISION_GROUP_PLAYER) || (collisionGroup0 == COLLISION_GROUP_PLAYER_MOVEMENT_ALT)) &&
-		collisionGroup1 == COLLISION_GROUP_PLAYER_MOVEMENT_ALT)
+	if ( ( ( collisionGroup0 == COLLISION_GROUP_PLAYER ) || ( collisionGroup0 == COLLISION_GROUP_PLAYER_MOVEMENT_ALT ) ) &&
+		collisionGroup1 == COLLISION_GROUP_PLAYER_MOVEMENT_ALT )
 	{
 		return false;
 	}
 
-	if (collisionGroup0 == COLLISION_GROUP_PLAYER_MOVEMENT_ALT)
+	if ( collisionGroup0 == COLLISION_GROUP_PLAYER_MOVEMENT_ALT )
 	{
 		collisionGroup0 = COLLISION_GROUP_PLAYER;
 	}
 
-	if (collisionGroup1 == COLLISION_GROUP_PLAYER_MOVEMENT_ALT)
+	if ( collisionGroup1 == COLLISION_GROUP_PLAYER_MOVEMENT_ALT )
 	{
 		collisionGroup1 = COLLISION_GROUP_PLAYER;
 	}
@@ -2586,32 +2586,32 @@ bool CHalfLife2::ShouldCollide( int collisionGroup0, int collisionGroup1 )
 	return BaseClass::ShouldCollide( collisionGroup0, collisionGroup1 ); 
 }
 
-void CHalfLife2::ClientSettingsChanged(CBasePlayer *pPlayer)
+void CHalfLife2::ClientSettingsChanged( CBasePlayer *pPlayer )
 {
 #ifndef CLIENT_DLL
 
-	CHL2_Player *pHL2Player = (CHL2_Player*)(pPlayer);
+	CHL2_Player *pHL2Player = (CHL2_Player*)( pPlayer );
 
-	if (pHL2Player == NULL)
+	if ( pHL2Player == NULL )
 		return;
 
-	const char *pCurrentModel = modelinfo->GetModelName(pPlayer->GetModel());
-	const char *szModelName = engine->GetClientConVarValue(engine->IndexOfEdict(pPlayer->edict()), "cl_playermodel");
+	const char *pCurrentModel = modelinfo->GetModelName( pPlayer->GetModel() );
+	const char *szModelName = engine->GetClientConVarValue( engine->IndexOfEdict( pPlayer->edict() ), "cl_playermodel" );
 
 	//If we're different.
-	if (stricmp(szModelName, pCurrentModel))
+	if ( stricmp( szModelName, pCurrentModel ) )
 	{
 		pHL2Player->SetPlayerModel();
 
-		const char *pszCurrentModelName = modelinfo->GetModelName(pHL2Player->GetModel());
+		const char *pszCurrentModelName = modelinfo->GetModelName( pHL2Player->GetModel() );
 
 		char szReturnString[128];
-		Q_snprintf(szReturnString, sizeof(szReturnString), "Your player model is: %s\n", pszCurrentModelName);
+		Q_snprintf( szReturnString, sizeof( szReturnString ), "Your player model is: %s\n", pszCurrentModelName );
 
-		ClientPrint(pHL2Player, HUD_PRINTTALK, szReturnString);
+		ClientPrint( pHL2Player, HUD_PRINTTALK, szReturnString );
 	}
 
-	BaseClass::ClientSettingsChanged(pPlayer);
+	BaseClass::ClientSettingsChanged( pPlayer );
 #endif
 
 }

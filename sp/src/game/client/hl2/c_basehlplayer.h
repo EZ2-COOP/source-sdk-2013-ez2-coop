@@ -32,30 +32,30 @@ public:
 	virtual void		OnDataChanged( DataUpdateType_t updateType );
 	virtual void		AddEntity( void );
 
-	virtual void		Precache(void);
+	virtual void		Precache( void );
 
 	void				Weapon_DropPrimary( void );
-
-	virtual void	ClientThink(void);
+		
+	virtual void	ClientThink( void );
 	void UpdateIDTarget();
 	int		GetIDTarget() const;
 
 	virtual C_BaseAnimating *BecomeRagdollOnClient();
 	IRagdoll* GetRepresentativeRagdoll() const;
-		
+
 	float				GetFOV();
 	void				Zoom( float FOVOffset, float time );
 	float				GetZoom( void );
 	bool				IsZoomed( void )	{ return m_HL2Local.m_bZooming; }
-	virtual bool ShouldDraw(void);
-	virtual void CalcView(Vector &eyeOrigin, QAngle &eyeAngles, float &zNear, float &zFar, float &fov);
+	virtual bool ShouldDraw( void );
+	virtual void CalcView( Vector &eyeOrigin, QAngle &eyeAngles, float &zNear, float &zFar, float &fov );
 
 	//Tony; minor cosmetic really, fix confusion by simply renaming this one; everything calls IsSprinting(), and this isn't really even used.
 	bool				IsSprintActive( void ) { return m_HL2Local.m_bitsActiveDevices & bits_SUIT_DEVICE_SPRINT; }
 	bool				IsFlashlightActive( void ) { return m_HL2Local.m_bitsActiveDevices & bits_SUIT_DEVICE_FLASHLIGHT; }
 	bool				IsBreatherActive( void ) { return m_HL2Local.m_bitsActiveDevices & bits_SUIT_DEVICE_BREATHER; }
 
-	Vector GetAttackSpread(CBaseCombatWeapon *pWeapon, CBaseEntity *pTarget = NULL);
+	Vector GetAttackSpread( CBaseCombatWeapon *pWeapon, CBaseEntity *pTarget = NULL );
 
 #ifdef MAPBASE
 	bool				IsCustomDevice0Active( void ) { return m_HL2Local.m_bitsActiveDevices & bits_SUIT_DEVICE_CUSTOM0; }
@@ -135,44 +135,44 @@ friend class CHL2GameMovement;
 protected:
 	virtual void		ItemPostFrame();
 	virtual void		HandleKickAttack();
-	virtual void		TraceKickAttack(CBaseEntity* pKickedEntity = NULL);
+	virtual void		TraceKickAttack( CBaseEntity* pKickedEntity = NULL );
 
-	void  HandleKickAnimation(void);
-	void  StartKickAnimation(void);
+	void  HandleKickAnimation( void );
+	void  StartKickAnimation( void );
 
-	virtual void HandleAnimEvent(animevent_t *pEvent);
+	virtual void HandleAnimEvent( animevent_t *pEvent );
 };
 
 class C_EZ2MPRagdoll : public C_BaseAnimatingOverlay
 {
 public:
-	DECLARE_CLASS(C_EZ2MPRagdoll, C_BaseAnimatingOverlay);
+	DECLARE_CLASS( C_EZ2MPRagdoll, C_BaseAnimatingOverlay );
 	DECLARE_CLIENTCLASS();
 
 	C_EZ2MPRagdoll();
 	~C_EZ2MPRagdoll();
 
-	virtual void OnDataChanged(DataUpdateType_t type);
+	virtual void OnDataChanged( DataUpdateType_t type );
 
 	int GetPlayerEntIndex() const;
 	IRagdoll* GetIRagdoll() const;
 
-	void ImpactTrace(trace_t *pTrace, int iDamageType, const char *pCustomImpactName);
-	void UpdateOnRemove(void);
-	virtual void SetupWeights(const matrix3x4_t *pBoneToWorld, int nFlexWeightCount, float *pFlexWeights, float *pFlexDelayedWeights);
+	void ImpactTrace( trace_t *pTrace, int iDamageType, const char *pCustomImpactName );
+	void UpdateOnRemove( void );
+	virtual void SetupWeights( const matrix3x4_t *pBoneToWorld, int nFlexWeightCount, float *pFlexWeights, float *pFlexDelayedWeights );
 
 private:
 
-	C_EZ2MPRagdoll(const C_EZ2MPRagdoll &) {}
+	C_EZ2MPRagdoll( const C_EZ2MPRagdoll & ) {}
 
-	void Interp_Copy(C_BaseAnimatingOverlay *pDestinationEntity);
-	void CreateEZ2MPRagdoll(void);
+	void Interp_Copy( C_BaseAnimatingOverlay *pDestinationEntity );
+	void CreateEZ2MPRagdoll( void );
 
 private:
 
 	EHANDLE	m_hPlayer;
-	CNetworkVector(m_vecRagdollVelocity);
-	CNetworkVector(m_vecRagdollOrigin);
+	CNetworkVector( m_vecRagdollVelocity );
+	CNetworkVector( m_vecRagdollOrigin );
 };
 
 

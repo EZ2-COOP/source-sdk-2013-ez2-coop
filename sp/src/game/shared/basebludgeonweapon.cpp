@@ -34,12 +34,12 @@
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
-IMPLEMENT_NETWORKCLASS_ALIASED(BaseHLBludgeonWeapon, DT_BaseHLBludgeonWeapon)
+IMPLEMENT_NETWORKCLASS_ALIASED( BaseHLBludgeonWeapon, DT_BaseHLBludgeonWeapon )
 
-BEGIN_NETWORK_TABLE(CBaseHLBludgeonWeapon, DT_BaseHLBludgeonWeapon)
+BEGIN_NETWORK_TABLE( CBaseHLBludgeonWeapon, DT_BaseHLBludgeonWeapon )
 END_NETWORK_TABLE()
 
-BEGIN_PREDICTION_DATA(CBaseHLBludgeonWeapon)
+BEGIN_PREDICTION_DATA( CBaseHLBludgeonWeapon )
 END_PREDICTION_DATA()
 
 #ifdef MAPBASE
@@ -167,16 +167,16 @@ void CBaseHLBludgeonWeapon::PrimaryAttack()
 {
 	//this fixes shooting effect sometimes missing when holding charge button to the end
 #if defined( CLIENT_DLL )
-	if (prediction->InPrediction() && !prediction->IsFirstTimePredicted())
+	if ( prediction->InPrediction() && !prediction->IsFirstTimePredicted() )
 		return;
 #endif
 	ITEM_GRAB_PREDICTED_ATTACK_FIX
 #ifndef CLIENT_DLL
-	lagcompensation->StartLagCompensation(pPlayer, pPlayer->GetCurrentCommand());
+	lagcompensation->StartLagCompensation( pPlayer, pPlayer->GetCurrentCommand() );
 #endif
 	Swing( false );
 #ifndef CLIENT_DLL
-	lagcompensation->FinishLagCompensation(pPlayer);
+	lagcompensation->FinishLagCompensation( pPlayer );
 #endif
 }
 
@@ -201,9 +201,11 @@ void CBaseHLBludgeonWeapon::Hit( trace_t &traceHit, Activity nHitActivity, bool 
 	
 	//Do view kick
 	AddViewKick();
+
 	//Make sound for the AI
 #ifndef CLIENT_DLL
 	CSoundEnt::InsertSound( SOUND_BULLET_IMPACT, traceHit.endpos, 400, 0.2f, pPlayer );
+
 	// This isn't great, but it's something for when the crowbar hits.
 	pPlayer->RumbleEffect( RUMBLE_AR2, 0, RUMBLE_FLAG_RESTART );
 #endif
@@ -222,11 +224,13 @@ void CBaseHLBludgeonWeapon::Hit( trace_t &traceHit, Activity nHitActivity, bool 
 		CTakeDamageInfo info(GetOwner(), GetOwner(), GetDamageForActivity(nHitActivity), DMG_CLUB);
 #endif // MAPBASE
 
+
 		if( pPlayer && pHitEntity->IsNPC() )
 		{
 			// If bonking an NPC, adjust damage.
 			info.AdjustPlayerDamageInflictedForSkillLevel();
 		}
+
 		CalculateMeleeDamageForce( &info, hitDirection, traceHit.endpos );
 
 		pHitEntity->DispatchTraceAttack( info, hitDirection, &traceHit ); 
@@ -493,9 +497,9 @@ void CBaseHLBludgeonWeapon::Swing( int bIsSecondary )
 			// Other melee sounds
 			if (traceHit.m_pEnt && traceHit.m_pEnt->IsWorld())
 				WeaponSound(MELEE_HIT_WORLD);
-			else if (traceHit.m_pEnt
+			else if ( traceHit.m_pEnt
 #ifndef CLIENT_DLL
-				&& !traceHit.m_pEnt->PassesDamageFilter(triggerInfo)
+				&& !traceHit.m_pEnt->PassesDamageFilter( triggerInfo )
 #endif
 				)
 				WeaponSound(MELEE_MISS);
@@ -526,7 +530,7 @@ void CBaseHLBludgeonWeapon::DelayedAttack(void)
 	Vector swingStart = pOwner->Weapon_ShootPosition();
 	Vector forward;
 
-	forward = pOwner->GetAutoaimVector(AUTOAIM_SCALE_DEFAULT
+	forward = pOwner->GetAutoaimVector( AUTOAIM_SCALE_DEFAULT
 #ifndef CLIENT_DLL
 		, GetRange()
 #endif
@@ -580,9 +584,9 @@ void CBaseHLBludgeonWeapon::DelayedAttack(void)
 		// Other melee sounds
 		if (traceHit.m_pEnt && traceHit.m_pEnt->IsWorld())
 			WeaponSound(MELEE_HIT_WORLD);
-		else if (traceHit.m_pEnt
+		else if ( traceHit.m_pEnt
 #ifndef CLIENT_DLL
-			&& !traceHit.m_pEnt->PassesDamageFilter(triggerInfo)
+			&& !traceHit.m_pEnt->PassesDamageFilter( triggerInfo )
 #endif
 			)
 			WeaponSound(MELEE_MISS);

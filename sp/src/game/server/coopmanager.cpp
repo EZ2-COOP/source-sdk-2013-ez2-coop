@@ -15,22 +15,22 @@
 
 
 
-LINK_ENTITY_TO_CLASS(coop_manager, CCoopManager);
+LINK_ENTITY_TO_CLASS( coop_manager, CCoopManager );
 
 
-BEGIN_DATADESC(CCoopManager)
+BEGIN_DATADESC( CCoopManager )
 
-DEFINE_FIELD(m_eSpawnSpot, FIELD_EDICT),
+DEFINE_FIELD( m_eSpawnSpot, FIELD_EDICT ),
 
-DEFINE_INPUTFUNC(FIELD_STRING, "MoveSpawn", InputMoveSpawn),
-DEFINE_INPUTFUNC(FIELD_STRING, "AddRespawnWeapon", InputAddRespawnWeapon),
+DEFINE_INPUTFUNC( FIELD_STRING, "MoveSpawn", InputMoveSpawn ),
+DEFINE_INPUTFUNC( FIELD_STRING, "AddRespawnWeapon", InputAddRespawnWeapon ),
 
 END_DATADESC()
 
 //------------------------------------------------------------------------------
 // Purpose:
 //------------------------------------------------------------------------------
-void CCoopManager::Activate(void)
+void CCoopManager::Activate( void )
 {
 	BaseClass::Activate();
 }
@@ -38,10 +38,10 @@ void CCoopManager::Activate(void)
 //------------------------------------------------------------------------------
 // Purpose:
 //------------------------------------------------------------------------------
-void CCoopManager::InputMoveSpawn(inputdata_t &inputdata)
+void CCoopManager::InputMoveSpawn( inputdata_t &inputdata )
 {
-	CBaseEntity *pEntity = gEntList.FindEntityByName(inputdata.pCaller, inputdata.value.String());
-	if (pEntity)
+	CBaseEntity *pEntity = gEntList.FindEntityByName( inputdata.pCaller, inputdata.value.String() );
+	if ( pEntity )
 	{
 		m_eSpawnSpot = pEntity;
 	}
@@ -50,22 +50,22 @@ void CCoopManager::InputMoveSpawn(inputdata_t &inputdata)
 //------------------------------------------------------------------------------
 // Purpose:
 //------------------------------------------------------------------------------
-void CCoopManager::InputAddRespawnWeapon(inputdata_t &inputdata)
+void CCoopManager::InputAddRespawnWeapon( inputdata_t &inputdata )
 {
-	CBaseEntity *pEntity = gEntList.FindEntityByClassname(NULL, "game_player_equip");
-	if (!pEntity)
-		pEntity = CreateEntityByName("game_player_equip");
-	if (!pEntity)
+	CBaseEntity *pEntity = gEntList.FindEntityByClassname( NULL, "game_player_equip" );
+	if ( !pEntity )
+		pEntity = CreateEntityByName( "game_player_equip" );
+	if ( !pEntity )
 		return;
 	char key[64];
 	char value[64];
 	const char *szValue = inputdata.value.String();
 	// Separate key from value
-	char *delimiter = Q_strstr(szValue, " ");
-	if (delimiter)
+	char *delimiter = Q_strstr( szValue, " " );
+	if ( delimiter )
 	{
-		Q_strncpy(key, szValue, MIN((delimiter - szValue) + 1, sizeof(key)));
-		Q_strncpy(value, delimiter + 1, sizeof(value));
+		Q_strncpy( key, szValue, MIN( ( delimiter - szValue ) + 1, sizeof( key ) ) );
+		Q_strncpy( value, delimiter + 1, sizeof( value ) );
 	}
-	pEntity->KeyValue(key, value);
+	pEntity->KeyValue( key, value );
 }

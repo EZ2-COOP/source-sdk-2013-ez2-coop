@@ -37,7 +37,7 @@ public:
 	// Default calls through to m_hOwner, but plasma weapons can override and shoot projectiles here.
 	virtual void	ItemPostFrame( void );
 	virtual void	FireBullets( const FireBulletsInfo_t &info );
-	virtual float	GetFireRate(void) { return 1.0f; };
+	virtual float	GetFireRate( void ) { return 1.0f; };
 	virtual int		WeaponRangeAttack1Condition( float flDot, float flDist );
 	virtual bool	Deploy( void );
 
@@ -100,14 +100,14 @@ public:
 	virtual void	PrimaryAttack( void );
 	virtual void	SecondaryAttack( void );
 
-	virtual void	ItemPostFrame(void);
-	void BurstAttack(void);
+	virtual void	ItemPostFrame( void );
+	void BurstAttack( void );
 
 	virtual int		WeaponRangeAttack1Condition( float flDot, float flDist );
 	virtual int		WeaponRangeAttack2Condition( float flDot, float flDist );
 
-	CNetworkVar(int, m_iBurstSize);
-	CNetworkVar(int,	m_iFireMode);
-	CNetworkVar(float, m_flNextBurstShot);
+	CNetworkVar( int, m_iBurstSize );
+	CNetworkVar( int,	m_iFireMode );
+	CNetworkVar( float, m_flNextBurstShot );
 };
 #endif // BASEHLCOMBATWEAPON_H

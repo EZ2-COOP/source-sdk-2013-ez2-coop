@@ -524,9 +524,9 @@ void CEZ2_Player::Spawn( void )
 
 	const char *szModelName = NULL;
 
-	szModelName = engine->GetClientConVarValue(engine->IndexOfEdict(edict()), "cl_playermodel");
-	SetModel(szModelName);
-    
+	szModelName = engine->GetClientConVarValue( engine->IndexOfEdict( edict() ), "cl_playermodel" );
+	SetModel( szModelName );
+
 	Activate();
 
 	if (GetBonusChallenge() != EZ_CHALLENGE_NONE)
@@ -2807,9 +2807,9 @@ void CAI_PlayerNPCDummy::Spawn( void )
 	}
 }
 
-int CAI_PlayerNPCDummy::Save(ISave &save)
+int CAI_PlayerNPCDummy::Save( ISave &save )
 {
-	if (!BaseClass::Save(save))
+	if ( !BaseClass::Save( save ) )
 		return 0;
 
 	return 1;

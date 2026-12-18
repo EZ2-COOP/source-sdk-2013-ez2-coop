@@ -226,7 +226,8 @@ public:
 	virtual void					Precache( void );
 	virtual void					Activate();
 
-	virtual bool IsFuncTank(){
+	virtual bool IsFuncTank()
+	{
 		return false;
 	}
 

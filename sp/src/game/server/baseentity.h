@@ -504,7 +504,8 @@ public:
 	// Is the entity floating?
 	bool					IsFloating();
 
-	virtual bool IsFuncTank(){
+	virtual bool IsFuncTank()
+	{
 		return false;
 	}
 

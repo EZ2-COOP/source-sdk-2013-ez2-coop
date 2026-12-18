@@ -69,42 +69,42 @@
 #include "tier0/memdbgon.h"
 
 #ifdef CLIENT_DLL
-void EntityMatrix::InitFromEntity(CBaseEntity *pEntity, int iAttachment)
+void EntityMatrix::InitFromEntity( CBaseEntity *pEntity, int iAttachment )
 {
-	if (!pEntity)
+	if ( !pEntity )
 	{
 		Identity();
 		return;
 	}
 
 	// Get an attachment's matrix?
-	if (iAttachment != 0)
+	if ( iAttachment != 0 )
 	{
 		CBaseAnimating *pAnimating = pEntity->GetBaseAnimating();
-		if (pAnimating && pAnimating->GetModelPtr())
+		if ( pAnimating && pAnimating->GetModelPtr() )
 		{
 			Vector vOrigin;
 			QAngle vAngles;
-			if (pAnimating->GetAttachment(iAttachment, vOrigin, vAngles))
+			if ( pAnimating->GetAttachment( iAttachment, vOrigin, vAngles ) )
 			{
-				((VMatrix *)this)->SetupMatrixOrgAngles(vOrigin, vAngles);
+				( (VMatrix *)this )->SetupMatrixOrgAngles( vOrigin, vAngles );
 				return;
 			}
 		}
 	}
 
-	((VMatrix *)this)->SetupMatrixOrgAngles(pEntity->GetAbsOrigin(), pEntity->GetAbsAngles());
+	( (VMatrix *)this )->SetupMatrixOrgAngles( pEntity->GetAbsOrigin(), pEntity->GetAbsAngles() );
 }
 
 
-void EntityMatrix::InitFromEntityLocal(CBaseEntity *entity)
+void EntityMatrix::InitFromEntityLocal( CBaseEntity *entity )
 {
-	if (!entity || !entity->entindex())
+	if ( !entity || !entity->entindex() )
 	{
 		Identity();
 		return;
 	}
-	((VMatrix *)this)->SetupMatrixOrgAngles(entity->GetLocalOrigin(), entity->GetLocalAngles());
+	( (VMatrix *)this )->SetupMatrixOrgAngles( entity->GetLocalOrigin(), entity->GetLocalAngles() );
 }
 #endif
 
@@ -116,47 +116,47 @@ extern ConVar ai_debug_shoot_positions;
 
 ConVar mortar_visualize("mortar_visualize", "0" );
 
-IMPLEMENT_NETWORKCLASS_ALIASED(FuncTank, DT_FuncTank)
-BEGIN_NETWORK_TABLE(CFuncTank, DT_FuncTank)
+IMPLEMENT_NETWORKCLASS_ALIASED( FuncTank, DT_FuncTank )
+BEGIN_NETWORK_TABLE( CFuncTank, DT_FuncTank )
 #ifndef CLIENT_DLL
-SendPropEHandle( SENDINFO(m_hController) ),
-SendPropInt(SENDINFO(m_iAmmoCount)),
-SendPropInt(SENDINFO(m_spawnflags), 8, SPROP_UNSIGNED),
-SendPropFloat(SENDINFO(m_flNextAttack)),
-SendPropInt(SENDINFO(m_nBarrelAttachment)),
-SendPropFloat(SENDINFO(m_fireRate)),
-SendPropFloat(SENDINFO(m_fireLast)),
-SendPropFloat(SENDINFO(m_flYawPoseCenter)),
-SendPropFloat(SENDINFO(m_flPitchPoseCenter)),
-SendPropBool(SENDINFO(m_bUsePoseParameters)),
-SendPropStringT(SENDINFO(m_iszYawPoseParam)),
-SendPropStringT(SENDINFO(m_iszPitchPoseParam)),
-SendPropInt(SENDINFO(m_iEffectHandling)),
-SendPropInt(SENDINFO(m_spread)),
+SendPropEHandle( SENDINFO( m_hController ) ),
+SendPropInt( SENDINFO( m_iAmmoCount ) ),
+SendPropInt( SENDINFO( m_spawnflags ), 8, SPROP_UNSIGNED ),
+SendPropFloat( SENDINFO( m_flNextAttack ) ),
+SendPropInt( SENDINFO( m_nBarrelAttachment ) ),
+SendPropFloat( SENDINFO( m_fireRate ) ),
+SendPropFloat( SENDINFO( m_fireLast ) ),
+SendPropFloat( SENDINFO( m_flYawPoseCenter ) ),
+SendPropFloat( SENDINFO( m_flPitchPoseCenter ) ),
+SendPropBool( SENDINFO( m_bUsePoseParameters ) ),
+SendPropStringT( SENDINFO( m_iszYawPoseParam ) ),
+SendPropStringT( SENDINFO( m_iszPitchPoseParam ) ),
+SendPropInt( SENDINFO( m_iEffectHandling ) ),
+SendPropInt( SENDINFO( m_spread ) ),
 #else
-RecvPropEHandle(RECVINFO(m_hController)),
-RecvPropInt(RECVINFO(m_iAmmoCount)),
-RecvPropInt(RECVINFO(m_spawnflags)),
-RecvPropFloat(RECVINFO(m_flNextAttack)),
-RecvPropInt(RECVINFO(m_nBarrelAttachment)),
-RecvPropFloat(RECVINFO(m_fireRate)),
-RecvPropFloat(RECVINFO(m_fireLast)),
-RecvPropFloat(RECVINFO(m_flYawPoseCenter)),
-RecvPropFloat(RECVINFO(m_flPitchPoseCenter)),
-RecvPropBool(RECVINFO(m_bUsePoseParameters)),
-RecvPropString(RECVINFO(m_iszYawPoseParam)),
-RecvPropString(RECVINFO(m_iszPitchPoseParam)),
-RecvPropInt(RECVINFO(m_iEffectHandling)),
-RecvPropInt(RECVINFO(m_spread)),
+RecvPropEHandle( RECVINFO( m_hController ) ),
+RecvPropInt( RECVINFO( m_iAmmoCount ) ),
+RecvPropInt( RECVINFO( m_spawnflags ) ),
+RecvPropFloat( RECVINFO( m_flNextAttack ) ),
+RecvPropInt( RECVINFO( m_nBarrelAttachment ) ),
+RecvPropFloat( RECVINFO( m_fireRate ) ),
+RecvPropFloat( RECVINFO( m_fireLast ) ),
+RecvPropFloat( RECVINFO( m_flYawPoseCenter ) ),
+RecvPropFloat( RECVINFO( m_flPitchPoseCenter ) ),
+RecvPropBool( RECVINFO( m_bUsePoseParameters ) ),
+RecvPropString( RECVINFO( m_iszYawPoseParam ) ),
+RecvPropString( RECVINFO( m_iszPitchPoseParam ) ),
+RecvPropInt( RECVINFO( m_iEffectHandling ) ),
+RecvPropInt( RECVINFO( m_spread ) ),
 #endif
 END_NETWORK_TABLE()
 
-BEGIN_PREDICTION_DATA(CFuncTank)
+BEGIN_PREDICTION_DATA( CFuncTank )
 #ifdef CLIENT_DLL
 //DEFINE_PRED_FIELD(m_hController, FIELD_EHANDLE, FTYPEDESC_INSENDTABLE),
-DEFINE_PRED_FIELD(m_iAmmoCount, FIELD_INTEGER, FTYPEDESC_INSENDTABLE),
-DEFINE_PRED_FIELD_TOL(m_flNextAttack, FIELD_FLOAT, FTYPEDESC_INSENDTABLE, TD_MSECTOLERANCE),
-DEFINE_PRED_FIELD_TOL(m_fireLast, FIELD_FLOAT, FTYPEDESC_INSENDTABLE, TD_MSECTOLERANCE),
+DEFINE_PRED_FIELD( m_iAmmoCount, FIELD_INTEGER, FTYPEDESC_INSENDTABLE ),
+DEFINE_PRED_FIELD_TOL( m_flNextAttack, FIELD_FLOAT, FTYPEDESC_INSENDTABLE, TD_MSECTOLERANCE ),
+DEFINE_PRED_FIELD_TOL( m_fireLast, FIELD_FLOAT, FTYPEDESC_INSENDTABLE, TD_MSECTOLERANCE ),
 #endif
 END_PREDICTION_DATA()
 
@@ -310,7 +310,7 @@ END_DATADESC()
 //-----------------------------------------------------------------------------
 CFuncTank::CFuncTank()
 {
-	SetPredictionEligible(true);
+	SetPredictionEligible( true );
 
 	m_nBulletCount = 0;
 
@@ -335,19 +335,19 @@ CFuncTank::~CFuncTank( void )
 }
 
 #ifdef CLIENT_DLL
-void CFuncTank::OnDataChanged(DataUpdateType_t updateType)
+void CFuncTank::OnDataChanged( DataUpdateType_t updateType )
 {
-	BaseClass::OnDataChanged(updateType);
+	BaseClass::OnDataChanged( updateType );
 
 	// Only think when sapping
-	SetNextClientThink(CLIENT_THINK_ALWAYS);
-	if (updateType == DATA_UPDATE_CREATED)
+	SetNextClientThink( CLIENT_THINK_ALWAYS );
+	if ( updateType == DATA_UPDATE_CREATED )
 	{
 
 	}
 }
 
-void CFuncTank::ClientThink(void)
+void CFuncTank::ClientThink( void )
 {
 	BaseClass::ClientThink();
 	Think();
@@ -1078,7 +1078,7 @@ void CFuncTank::Spawn( void )
 			}
 		}
 #ifndef CLIENT_DLL
-		m_bUsePoseParameters = (m_iszYawPoseParam.Get() != NULL_STRING) && (m_iszPitchPoseParam.Get() != NULL_STRING);
+		m_bUsePoseParameters = ( m_iszYawPoseParam.Get() != NULL_STRING ) && ( m_iszPitchPoseParam.Get() != NULL_STRING );
 #else
 		m_bUsePoseParameters = (m_iszYawPoseParam != NULL_STRING) && (m_iszPitchPoseParam != NULL_STRING);
 #endif
@@ -1091,8 +1091,8 @@ void CFuncTank::Spawn( void )
 				pAnim->SetPoseParameter( STRING( m_iszYawPoseParam.Get() ), 0 );
 				pAnim->SetPoseParameter( STRING( m_iszPitchPoseParam.Get() ), 0 );
 #else
-				pAnim->SetPoseParameter(STRING(m_iszYawPoseParam), 0);
-				pAnim->SetPoseParameter(STRING(m_iszPitchPoseParam), 0);
+				pAnim->SetPoseParameter( STRING( m_iszYawPoseParam ), 0 );
+				pAnim->SetPoseParameter( STRING( m_iszPitchPoseParam ), 0 );
 #endif
 				pAnim->InvalidateBoneCache();
 			}
@@ -1297,8 +1297,8 @@ void CFuncTank::PhysicsSimulate( void )
 		pAnim->SetPoseParameter( STRING( m_iszYawPoseParam.Get() ), angles.y );
 		pAnim->SetPoseParameter( STRING( m_iszPitchPoseParam.Get() ), angles.x );
 #else
-		pAnim->SetPoseParameter(STRING(m_iszYawPoseParam), angles.y);
-		pAnim->SetPoseParameter(STRING(m_iszPitchPoseParam), angles.x);
+		pAnim->SetPoseParameter( STRING( m_iszYawPoseParam ), angles.y );
+		pAnim->SetPoseParameter( STRING( m_iszPitchPoseParam ), angles.x );
 #endif
 		pAnim->StudioFrameAdvance();
 	}
@@ -1363,9 +1363,10 @@ bool CFuncTank::StartControl( CBaseCombatCharacter *pController )
 	if ( pController->IsPlayer() )
 	{
 		m_spawnflags |= SF_TANK_PLAYER; 
+
 		CBasePlayer *pPlayer = static_cast<CBasePlayer*>( m_hController.Get() );
 		pPlayer->m_Local.m_iHideHUD |= HIDEHUD_WEAPONSELECTION;
-		SetPredictionPlayer(pPlayer);
+		SetPredictionPlayer( pPlayer );
 	}
 	else
 	{
@@ -1439,9 +1440,9 @@ void CFuncTank::StopControl()
 	{
 		CBasePlayer *pPlayer = static_cast<CBasePlayer*>( m_hController.Get() );
 		pPlayer->m_Local.m_iHideHUD &= ~HIDEHUD_WEAPONSELECTION;
-		SetPredictionPlayer(NULL);
+		SetPredictionPlayer( NULL );
 #ifdef CLIENT_DLL
-		if (!pPlayer->IsInAVehicle() && pPlayer->GetActiveWeapon())
+		if ( !pPlayer->IsInAVehicle() && pPlayer->GetActiveWeapon() )
 		{
 			pPlayer->GetActiveWeapon()->Deploy();
 		}
@@ -1580,7 +1581,8 @@ void CFuncTank::ControllerPostFrame( void )
 			StopControl();
 			return;				
 		}
-	}	
+	}
+	
 	SetNextAttack( gpGlobals->curtime + (1/m_fireRate) );
 }
 
@@ -2119,7 +2121,7 @@ void CFuncTank::CalcPlayerCrosshairTarget( Vector *pVecTarget )
 		vecDir = pPlayer->GetAutoaimVector( AUTOAIM_SCALE_DEFAULT );
 	}
 #else
-	vecDir = pPlayer->GetAutoaimVector(AUTOAIM_SCALE_DEFAULT);
+	vecDir = pPlayer->GetAutoaimVector( AUTOAIM_SCALE_DEFAULT );
 #endif
 	
 #ifdef MAPBASE
@@ -2673,10 +2675,10 @@ void CFuncTank::Fire( int bulletCount, const Vector &barrelEnd, const Vector &fo
 {
 #ifndef CLIENT_DLL
 	CBasePlayer *pPlayer = NULL;
-	if (m_hController->IsPlayer())
+	if ( m_hController->IsPlayer() )
 		pPlayer = (CBasePlayer *)m_hController.Get();
-	if (pPlayer && pPlayer->IsPredictingWeapons())
-		IPredictionSystem::SuppressHostEvents(pPlayer);
+	if ( pPlayer && pPlayer->IsPredictingWeapons() )
+		IPredictionSystem::SuppressHostEvents( pPlayer );
 #endif
 #ifdef MAPBASE
 	bool bSpriteSmoke = m_iszSpriteSmoke != NULL_STRING;
@@ -2689,7 +2691,7 @@ void CFuncTank::Fire( int bulletCount, const Vector &barrelEnd, const Vector &fo
 #ifndef CLIENT_DLL
 			CSprite *pSmoke = CSprite::SpriteCreate( STRING(m_iszSpriteSmoke), barrelEnd, TRUE );
 #else
-			CSprite *pSmoke = CSprite::SpriteCreatePredictable(__FILE__,__LINE__,STRING(m_iszSpriteSmoke), barrelEnd, TRUE);
+			CSprite *pSmoke = CSprite::SpriteCreatePredictable( __FILE__, __LINE__, STRING( m_iszSpriteSmoke ), barrelEnd, TRUE );
 #endif
 			pSmoke->AnimateAndDie( random->RandomFloat( 15.0, 20.0 ) );
 			pSmoke->SetTransparency( kRenderTransAlpha, m_clrRender->r, m_clrRender->g, m_clrRender->b, 255, kRenderFxNone );
@@ -2704,7 +2706,7 @@ void CFuncTank::Fire( int bulletCount, const Vector &barrelEnd, const Vector &fo
 #ifndef CLIENT_DLL
 			CSprite *pFlash = CSprite::SpriteCreate( STRING(m_iszSpriteFlash), barrelEnd, TRUE );
 #else
-			CSprite *pFlash = CSprite::SpriteCreatePredictable(__FILE__,__LINE__,STRING(m_iszSpriteFlash), barrelEnd, TRUE);
+			CSprite *pFlash = CSprite::SpriteCreatePredictable( __FILE__, __LINE__, STRING( m_iszSpriteFlash ), barrelEnd, TRUE );
 #endif
 			pFlash->AnimateAndDie( 5 );
 			pFlash->SetTransparency( kRenderTransAdd, 255, 255, 255, 255, kRenderFxNoDissipation );
@@ -2792,8 +2794,8 @@ void CFuncTank::Fire( int bulletCount, const Vector &barrelEnd, const Vector &fo
 #endif
 #endif
 #ifndef CLIENT_DLL
-	if (pPlayer && pPlayer->IsPredictingWeapons())
-		IPredictionSystem::SuppressHostEvents(NULL);
+	if ( pPlayer && pPlayer->IsPredictingWeapons() )
+		IPredictionSystem::SuppressHostEvents( NULL );
 #endif
 	m_bReadyToFire = false;
 }
@@ -3064,7 +3066,7 @@ public:
 	DECLARE_DATADESC();
 
 	string_t				m_iszAmmoType;		// The name of the ammodef that we use when we fire. Bullet damage still comes from keyvalues.
-	CNetworkVar(int, m_iAmmoType);		// The cached index of the ammodef that we use when we fire.
+	CNetworkVar( int, m_iAmmoType );		// The cached index of the ammodef that we use when we fire.
 #endif // !AMMOTYPE_MOVED
 
 #ifdef AMMOTYPE_MOVED
@@ -3076,21 +3078,21 @@ public:
 	void Fire( int bulletCount, const Vector &barrelEnd, const Vector &forward, CBaseEntity *pAttacker, bool bIgnoreSpread );
 };
 
-IMPLEMENT_NETWORKCLASS_ALIASED(FuncTankGun, DT_FuncTankGun)
+IMPLEMENT_NETWORKCLASS_ALIASED( FuncTankGun, DT_FuncTankGun )
 
-BEGIN_NETWORK_TABLE(CFuncTankGun, DT_FuncTankGun)
+BEGIN_NETWORK_TABLE( CFuncTankGun, DT_FuncTankGun )
 #ifndef CLIENT_DLL
-SendPropEHandle(SENDINFO(m_hController)),
-SendPropInt(SENDINFO(m_spawnflags), 8, SPROP_UNSIGNED),
-SendPropInt(SENDINFO(m_iAmmoType)),
+SendPropEHandle( SENDINFO( m_hController ) ),
+SendPropInt( SENDINFO( m_spawnflags ), 8, SPROP_UNSIGNED ),
+SendPropInt( SENDINFO( m_iAmmoType ) ),
 #else
-RecvPropEHandle(RECVINFO(m_hController)),
-RecvPropInt(RECVINFO(m_spawnflags)),
-RecvPropInt(RECVINFO(m_iAmmoType)),
+RecvPropEHandle( RECVINFO( m_hController ) ),
+RecvPropInt( RECVINFO( m_spawnflags ) ),
+RecvPropInt( RECVINFO( m_iAmmoType ) ),
 #endif
 END_NETWORK_TABLE()
 
-BEGIN_PREDICTION_DATA(CFuncTankGun)
+BEGIN_PREDICTION_DATA( CFuncTankGun )
 END_PREDICTION_DATA()
 
 #ifdef AMMOTYPE_MOVED
@@ -3190,12 +3192,12 @@ void CFuncTankGun::Fire( int bulletCount, const Vector &barrelEnd, const Vector 
 			ignorelist.AddToTail(pAttacker->MyCombatCharacterPointer()->GetVehicleEntity());
 		}
 #else
-		if (pAttacker->IsPlayer())
+		if ( pAttacker->IsPlayer() )
 		{
 			CBasePlayer *pPlayer = (CBasePlayer*)pAttacker;
-			if (pPlayer && pPlayer->IsInAVehicle())
+			if ( pPlayer && pPlayer->IsInAVehicle() )
 			{
-				ignorelist.AddToTail(pPlayer->GetVehicleEntity());
+				ignorelist.AddToTail( pPlayer->GetVehicleEntity() );
 			}
 		}
 #endif
@@ -3281,19 +3283,19 @@ public:
 #endif
 };
 
-IMPLEMENT_NETWORKCLASS_ALIASED(FuncTankPulseLaser, DT_FuncTankPulseLaser)
+IMPLEMENT_NETWORKCLASS_ALIASED( FuncTankPulseLaser, DT_FuncTankPulseLaser )
 
-BEGIN_NETWORK_TABLE(CFuncTankPulseLaser, DT_FuncTankPulseLaser)
+BEGIN_NETWORK_TABLE( CFuncTankPulseLaser, DT_FuncTankPulseLaser )
 #ifndef CLIENT_DLL
-SendPropEHandle(SENDINFO(m_hController)),
-SendPropInt(SENDINFO(m_spawnflags), 8, SPROP_UNSIGNED),
+SendPropEHandle( SENDINFO( m_hController ) ),
+SendPropInt( SENDINFO( m_spawnflags ), 8, SPROP_UNSIGNED ),
 #else
-RecvPropEHandle(RECVINFO(m_hController)),
-RecvPropInt(RECVINFO(m_spawnflags)),
+RecvPropEHandle( RECVINFO( m_hController ) ),
+RecvPropInt( RECVINFO( m_spawnflags ) ),
 #endif
 END_NETWORK_TABLE()
 
-BEGIN_PREDICTION_DATA(CFuncTankPulseLaser)
+BEGIN_PREDICTION_DATA( CFuncTankPulseLaser )
 END_PREDICTION_DATA()
 
 LINK_ENTITY_TO_CLASS( func_tankpulselaser, CFuncTankPulseLaser );
@@ -3398,19 +3400,19 @@ private:
 	string_t m_iszLaserName;
 };
 
-IMPLEMENT_NETWORKCLASS_ALIASED(FuncTankLaser, DT_FuncTankLaser)
+IMPLEMENT_NETWORKCLASS_ALIASED( FuncTankLaser, DT_FuncTankLaser )
 
-BEGIN_NETWORK_TABLE(CFuncTankLaser, DT_FuncTankLaser)
+BEGIN_NETWORK_TABLE( CFuncTankLaser, DT_FuncTankLaser )
 #ifndef CLIENT_DLL
-SendPropEHandle(SENDINFO(m_hController)),
-SendPropInt(SENDINFO(m_spawnflags), 8, SPROP_UNSIGNED),
+SendPropEHandle( SENDINFO( m_hController ) ),
+SendPropInt( SENDINFO( m_spawnflags ), 8, SPROP_UNSIGNED ),
 #else
-RecvPropEHandle(RECVINFO(m_hController)),
-RecvPropInt(RECVINFO(m_spawnflags)),
+RecvPropEHandle( RECVINFO( m_hController ) ),
+RecvPropInt( RECVINFO( m_spawnflags ) ),
 #endif
 END_NETWORK_TABLE()
 
-BEGIN_PREDICTION_DATA(CFuncTankLaser)
+BEGIN_PREDICTION_DATA( CFuncTankLaser )
 END_PREDICTION_DATA()
 
 LINK_ENTITY_TO_CLASS( func_tanklaser, CFuncTankLaser );
@@ -3594,19 +3596,19 @@ protected:
 	DECLARE_DATADESC();
 };
 
-IMPLEMENT_NETWORKCLASS_ALIASED(FuncTankRocket, DT_FuncTankRocket)
+IMPLEMENT_NETWORKCLASS_ALIASED( FuncTankRocket, DT_FuncTankRocket )
 
-BEGIN_NETWORK_TABLE(CFuncTankRocket, DT_FuncTankRocket)
+BEGIN_NETWORK_TABLE( CFuncTankRocket, DT_FuncTankRocket )
 #ifndef CLIENT_DLL
-SendPropEHandle(SENDINFO(m_hController)),
-SendPropInt(SENDINFO(m_spawnflags), 8, SPROP_UNSIGNED),
+SendPropEHandle( SENDINFO( m_hController ) ),
+SendPropInt( SENDINFO( m_spawnflags ), 8, SPROP_UNSIGNED ),
 #else
-RecvPropEHandle(RECVINFO(m_hController)),
-RecvPropInt(RECVINFO(m_spawnflags)),
+RecvPropEHandle( RECVINFO( m_hController ) ),
+RecvPropInt( RECVINFO( m_spawnflags ) ),
 #endif
 END_NETWORK_TABLE()
 
-BEGIN_PREDICTION_DATA(CFuncTankRocket)
+BEGIN_PREDICTION_DATA( CFuncTankRocket )
 END_PREDICTION_DATA()
 
 BEGIN_DATADESC( CFuncTankRocket )
@@ -3692,10 +3694,11 @@ public:
 	virtual Vector WorldBarrelPosition( void );
 	virtual void DoImpactEffect( trace_t &tr, int nDamageType );
 #ifdef MAPBASE
-	virtual void StopLoopingSounds() {
+	virtual void StopLoopingSounds()
+	{
 		DestroySounds();
 #ifndef CLIENT_DLL
-		BaseClass::StopLoopingSounds(); 
+		BaseClass::StopLoopingSounds();
 #endif
 	}
 #endif
@@ -3712,8 +3715,8 @@ private:
 	bool		m_bIsFiring;
 
 	string_t	m_iszAirboatGunModel;
-	CNetworkHandle(CBaseAnimating, m_hAirboatGunModel);
-	CNetworkVar(int, m_nGunBarrelAttachment);
+	CNetworkHandle( CBaseAnimating, m_hAirboatGunModel );
+	CNetworkVar( int, m_nGunBarrelAttachment );
 	float		m_flLastImpactEffectTime;
 
 #ifdef MAPBASE
@@ -3723,23 +3726,23 @@ private:
 #endif
 };
 
-IMPLEMENT_NETWORKCLASS_ALIASED(FuncTankAirboatGun, DT_FuncTankAirboatGun)
+IMPLEMENT_NETWORKCLASS_ALIASED( FuncTankAirboatGun, DT_FuncTankAirboatGun )
 
-BEGIN_NETWORK_TABLE(CFuncTankAirboatGun, DT_FuncTankAirboatGun)
+BEGIN_NETWORK_TABLE( CFuncTankAirboatGun, DT_FuncTankAirboatGun )
 #ifndef CLIENT_DLL
-SendPropEHandle(SENDINFO(m_hController)),
-SendPropInt(SENDINFO(m_spawnflags), 8, SPROP_UNSIGNED),
-SendPropEHandle(SENDINFO(m_hAirboatGunModel)),
-SendPropInt(SENDINFO(m_nGunBarrelAttachment)),
+SendPropEHandle( SENDINFO( m_hController ) ),
+SendPropInt( SENDINFO( m_spawnflags ), 8, SPROP_UNSIGNED ),
+SendPropEHandle( SENDINFO( m_hAirboatGunModel ) ),
+SendPropInt( SENDINFO( m_nGunBarrelAttachment ) ),
 #else
-RecvPropEHandle(RECVINFO(m_hController)),
-RecvPropInt(RECVINFO(m_spawnflags)),
-RecvPropEHandle(RECVINFO(m_hAirboatGunModel)),
-RecvPropInt(RECVINFO(m_nGunBarrelAttachment)),
+RecvPropEHandle( RECVINFO( m_hController ) ),
+RecvPropInt( RECVINFO( m_spawnflags ) ),
+RecvPropEHandle( RECVINFO( m_hAirboatGunModel ) ),
+RecvPropInt( RECVINFO( m_nGunBarrelAttachment ) ),
 #endif
 END_NETWORK_TABLE()
 
-BEGIN_PREDICTION_DATA(CFuncTankAirboatGun)
+BEGIN_PREDICTION_DATA( CFuncTankAirboatGun )
 END_PREDICTION_DATA()
 //-----------------------------------------------------------------------------
 // Save/load: 
@@ -4162,7 +4165,7 @@ protected:
 #endif
 	void FireDying( const Vector &barrelEnd );
 
-	CNetworkHandle(CBaseEntity,m_hLaserDot);
+	CNetworkHandle( CBaseEntity, m_hLaserDot );
 	float	m_flRocketSpeed;
 	int 	m_nSide;
 	int		m_nBurstCount;
@@ -4171,21 +4174,21 @@ protected:
 	DECLARE_DATADESC();
 };
 
-IMPLEMENT_NETWORKCLASS_ALIASED(FuncTankAPCRocket, DT_FuncTankAPCRocket)
+IMPLEMENT_NETWORKCLASS_ALIASED( FuncTankAPCRocket, DT_FuncTankAPCRocket )
 
-BEGIN_NETWORK_TABLE(CFuncTankAPCRocket, DT_FuncTankAPCRocket)
+BEGIN_NETWORK_TABLE( CFuncTankAPCRocket, DT_FuncTankAPCRocket )
 #ifndef CLIENT_DLL
-SendPropEHandle(SENDINFO(m_hController)),
-SendPropInt(SENDINFO(m_spawnflags), 8, SPROP_UNSIGNED),
-SendPropEHandle(SENDINFO(m_hLaserDot)),
+SendPropEHandle( SENDINFO( m_hController ) ),
+SendPropInt( SENDINFO( m_spawnflags ), 8, SPROP_UNSIGNED ),
+SendPropEHandle( SENDINFO( m_hLaserDot ) ),
 #else
-RecvPropEHandle(RECVINFO(m_hController)),
-RecvPropInt(RECVINFO(m_spawnflags)),
-RecvPropEHandle(RECVINFO(m_hLaserDot)),
+RecvPropEHandle( RECVINFO( m_hController ) ),
+RecvPropInt( RECVINFO( m_spawnflags ) ),
+RecvPropEHandle( RECVINFO( m_hLaserDot ) ),
 #endif
 END_NETWORK_TABLE()
 
-BEGIN_PREDICTION_DATA(CFuncTankAPCRocket)
+BEGIN_PREDICTION_DATA( CFuncTankAPCRocket )
 END_PREDICTION_DATA()
 
 BEGIN_DATADESC( CFuncTankAPCRocket )
@@ -4971,9 +4974,9 @@ public:
 	CBaseEntity *m_pAttacker;
 };
 
-IMPLEMENT_NETWORKCLASS_ALIASED(FuncTankMortar, DT_FuncTankMortar)
+IMPLEMENT_NETWORKCLASS_ALIASED( FuncTankMortar, DT_FuncTankMortar )
 
-BEGIN_NETWORK_TABLE(CFuncTankMortar, DT_FuncTankMortar)
+BEGIN_NETWORK_TABLE( CFuncTankMortar, DT_FuncTankMortar )
 #ifndef CLIENT_DLL
 
 #else
@@ -4981,7 +4984,7 @@ BEGIN_NETWORK_TABLE(CFuncTankMortar, DT_FuncTankMortar)
 #endif
 END_NETWORK_TABLE()
 
-BEGIN_PREDICTION_DATA(CFuncTankMortar)
+BEGIN_PREDICTION_DATA( CFuncTankMortar )
 END_PREDICTION_DATA()
 
 LINK_ENTITY_TO_CLASS( func_tankmortar, CFuncTankMortar );
@@ -5212,9 +5215,9 @@ protected:
 
 LINK_ENTITY_TO_CLASS( func_tankphyscannister, CFuncTankPhysCannister );
 
-IMPLEMENT_NETWORKCLASS_ALIASED(FuncTankPhysCannister, DT_FuncTankPhysCannister)
+IMPLEMENT_NETWORKCLASS_ALIASED( FuncTankPhysCannister, DT_FuncTankPhysCannister )
 
-BEGIN_NETWORK_TABLE(CFuncTankPhysCannister, DT_FuncTankPhysCannister)
+BEGIN_NETWORK_TABLE( CFuncTankPhysCannister, DT_FuncTankPhysCannister )
 #ifndef CLIENT_DLL
 
 #else
@@ -5222,7 +5225,7 @@ BEGIN_NETWORK_TABLE(CFuncTankPhysCannister, DT_FuncTankPhysCannister)
 #endif
 END_NETWORK_TABLE()
 
-BEGIN_PREDICTION_DATA(CFuncTankPhysCannister)
+BEGIN_PREDICTION_DATA( CFuncTankPhysCannister )
 END_PREDICTION_DATA()
 
 BEGIN_DATADESC( CFuncTankPhysCannister )
@@ -5297,7 +5300,7 @@ class CFuncTankCombineCannon : public CFuncTankGun
 #ifndef CLIENT_DLL
 	COutputEvent m_OnShotAtPlayer;
 
-	CNetworkHandle(CBeam, m_hBeam);
+	CNetworkHandle( CBeam, m_hBeam );
 #else
 	EHANDLE m_hBeam;
 #endif
@@ -5316,17 +5319,17 @@ private:
 #endif
 };
 
-IMPLEMENT_NETWORKCLASS_ALIASED(FuncTankCombineCannon, DT_FuncTankCombineCannon)
+IMPLEMENT_NETWORKCLASS_ALIASED( FuncTankCombineCannon, DT_FuncTankCombineCannon )
 
-BEGIN_NETWORK_TABLE(CFuncTankCombineCannon, DT_FuncTankCombineCannon)
+BEGIN_NETWORK_TABLE( CFuncTankCombineCannon, DT_FuncTankCombineCannon )
 #ifndef CLIENT_DLL
-SendPropEHandle(SENDINFO(m_hBeam)),
+SendPropEHandle( SENDINFO( m_hBeam ) ),
 #else
-RecvPropEHandle(RECVINFO(m_hBeam)),
+RecvPropEHandle( RECVINFO( m_hBeam ) ),
 #endif
 END_NETWORK_TABLE()
 
-BEGIN_PREDICTION_DATA(CFuncTankCombineCannon)
+BEGIN_PREDICTION_DATA( CFuncTankCombineCannon )
 END_PREDICTION_DATA()
 
 BEGIN_DATADESC( CFuncTankCombineCannon )
@@ -5568,8 +5571,8 @@ void CFuncTankCombineCannon::FuncTankPostThink()
 				AI_TraceLine( vecBarrelEnd, vecTest, MASK_BLOCKLOS_AND_NPCS, &traceFilter, &trLOS );
 				AI_TraceLine( vecBarrelEnd, vecTest, MASK_SHOT, &traceFilter, &trShoot );
 #else
-				UTIL_TraceLine(vecBarrelEnd, vecTest, MASK_BLOCKLOS_AND_NPCS, &traceFilter, &trLOS);
-				UTIL_TraceLine(vecBarrelEnd, vecTest, MASK_SHOT, &traceFilter, &trShoot);
+				UTIL_TraceLine( vecBarrelEnd, vecTest, MASK_BLOCKLOS_AND_NPCS, &traceFilter, &trLOS );
+				UTIL_TraceLine( vecBarrelEnd, vecTest, MASK_SHOT, &traceFilter, &trShoot );
 #endif
 
 				if( trLOS.fraction < trShoot.fraction )
@@ -5777,9 +5780,9 @@ protected:
 
 LINK_ENTITY_TO_CLASS(func_tanklogic, CFuncTankLogic);
 
-IMPLEMENT_NETWORKCLASS_ALIASED(FuncTankLogic, DT_FuncTankLogic)
+IMPLEMENT_NETWORKCLASS_ALIASED( FuncTankLogic, DT_FuncTankLogic )
 
-BEGIN_NETWORK_TABLE(CFuncTankLogic, DT_FuncTankLogic)
+BEGIN_NETWORK_TABLE( CFuncTankLogic, DT_FuncTankLogic )
 #ifndef CLIENT_DLL
 
 #else
@@ -5787,7 +5790,7 @@ BEGIN_NETWORK_TABLE(CFuncTankLogic, DT_FuncTankLogic)
 #endif
 END_NETWORK_TABLE()
 
-BEGIN_PREDICTION_DATA(CFuncTankLogic)
+BEGIN_PREDICTION_DATA( CFuncTankLogic )
 END_PREDICTION_DATA()
 
 BEGIN_DATADESC(CFuncTankLogic)
@@ -5855,3 +5858,4 @@ void CFuncTankLogic::Fire(int bulletCount, const Vector &barrelEnd, const Vector
 #endif
 }
 #endif // MAPBASE
+

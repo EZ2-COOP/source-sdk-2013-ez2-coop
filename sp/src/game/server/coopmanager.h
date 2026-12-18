@@ -5,12 +5,12 @@
 
 class CCoopManager : public CBaseEntity
 {
-	DECLARE_CLASS(CCoopManager, CBaseEntity);
+	DECLARE_CLASS( CCoopManager, CBaseEntity );
 public:
-	void	Activate(void);
+	void	Activate( void );
 
-	void InputMoveSpawn(inputdata_t &inputdata);
-	void InputAddRespawnWeapon(inputdata_t &inputdata);
+	void InputMoveSpawn( inputdata_t &inputdata );
+	void InputAddRespawnWeapon( inputdata_t &inputdata );
 
 	bool IsSpawnSet() { return m_eSpawnSpot?true:false; };
 

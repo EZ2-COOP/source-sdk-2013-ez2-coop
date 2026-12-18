@@ -79,10 +79,10 @@ public:
 	virtual float			GetAutoAimScale( CBasePlayer *pPlayer );
 	virtual float			GetAmmoQuantityScale( int iAmmoIndex );
 	virtual void			LevelInitPreEntity();
-	virtual bool FPlayerCanTakeDamage(CBasePlayer *pPlayer, CBaseEntity *pAttacker, const CTakeDamageInfo &info);
+	virtual bool FPlayerCanTakeDamage( CBasePlayer *pPlayer, CBaseEntity *pAttacker, const CTakeDamageInfo &info );
 #endif
 
-	virtual void ClientSettingsChanged(CBasePlayer *pPlayer);
+	virtual void ClientSettingsChanged( CBasePlayer *pPlayer );
 
 #ifdef MAPBASE_VSCRIPT
 	virtual void			RegisterScriptFunctions( void );

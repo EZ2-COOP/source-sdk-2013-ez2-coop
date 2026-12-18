@@ -479,7 +479,7 @@ void CNPC_Combine::Use(CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE u
 	}
 #endif
 
-	if (pActivator && pActivator->IsPlayer() /*== UTIL_GetLocalPlayer()*/ && IsCommandable())
+	if ( pActivator && pActivator->IsPlayer() /*== UTIL_GetLocalPlayer()*/ && IsCommandable() )
 	{
 		bool isInPlayerSquad = IsInPlayerSquad();
 		bool bSpoken = false;
@@ -604,7 +604,7 @@ CAI_BaseNPC * CNPC_Combine::GetSquadCommandRepresentative()
 			hCurrent = NULL;
 
 			CUtlVectorFixed<SquadMemberInfo_t, MAX_SQUAD_MEMBERS> candidates;
-			CBasePlayer *pPlayer = UTIL_GetNearestPlayer(this);//UTIL_GetLocalPlayer();
+			CBasePlayer *pPlayer = UTIL_GetNearestPlayer( this );//UTIL_GetLocalPlayer();
 
 			if ( pPlayer )
 			{
@@ -656,7 +656,7 @@ bool CNPC_Combine::TargetOrder(CBaseEntity *pTarget, CAI_BaseNPC **Allies, int n
 {
 	if (pTarget && pTarget->IsPlayer())
 	{
-		m_pLastCommandingPlayer = ToBasePlayer(pTarget);
+		m_pLastCommandingPlayer = ToBasePlayer( pTarget );
 		ToggleSquadCommand();
 	}
 
@@ -950,10 +950,10 @@ void CNPC_Combine::UpdateFollowCommandPoint()
 		{
 			if (IsFollowingCommandPoint())
 				ClearFollowTarget();
-			if (m_FollowBehavior.GetFollowTarget() != m_pLastCommandingPlayer)
+			if ( m_FollowBehavior.GetFollowTarget() != m_pLastCommandingPlayer )
 			{
 				DevMsg("Expected to be following player, but not\n");
-				m_FollowBehavior.SetFollowTarget(m_pLastCommandingPlayer);
+				m_FollowBehavior.SetFollowTarget( m_pLastCommandingPlayer );
 				m_FollowBehavior.SetParameters(AIF_SIMPLE);
 			}
 		}
@@ -1054,7 +1054,7 @@ bool CNPC_Combine::ShouldLookForHealthItem()
 			return false;
 
 		// Player is hurt, don't steal their health.
-		if( /*AI_IsSinglePlayer() && */UTIL_GetLocalPlayer()->GetHealth() <= UTIL_GetLocalPlayer()->GetHealth() * 0.75f )
+		if ( /*AI_IsSinglePlayer() && */UTIL_GetLocalPlayer()->GetHealth() <= UTIL_GetLocalPlayer()->GetHealth() * 0.75f )
 			return false;
 	}
 	else
@@ -1255,7 +1255,7 @@ int CNPC_Combine::SelectScheduleRetrieveItem()
 //-----------------------------------------------------------------------------
 bool CNPC_Combine::IgnorePlayerPushing( void )
 {
-	CBasePlayer *pPlayer = UTIL_GetNearestPlayer(this);
+	CBasePlayer *pPlayer = UTIL_GetNearestPlayer( this );
 	if ( pPlayer )
 	{
 		if ( IsCommandable() && !IsInAScript() && npc_combine_give_enabled.GetBool() )

@@ -1574,7 +1574,7 @@ int CProtoSniper::SelectSchedule ( void )
 		return SCHED_RELOAD;
 	}
 
-	if (AI_GetSinglePlayer() && !AI_GetSinglePlayer()->IsAlive() && m_bKilledPlayer)
+	if ( AI_GetSinglePlayer() && !AI_GetSinglePlayer()->IsAlive() && m_bKilledPlayer )
 	{
 		if( HasCondition(COND_IN_PVS) )
 		{
@@ -2368,7 +2368,7 @@ void CProtoSniper::RunTask( const Task_t *pTask )
 		}
 		else
 		{
-			if (m_hSweepTarget.IsValid())
+			if ( m_hSweepTarget.IsValid() )
 				PaintTarget( m_hSweepTarget->GetAbsOrigin(), 4.0f );
 		}
 		break;

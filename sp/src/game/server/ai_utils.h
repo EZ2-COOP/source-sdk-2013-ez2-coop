@@ -20,6 +20,7 @@
 // just NULL result
 //
 //-----------------------------------------------------------------------------
+
 inline CBasePlayer *AI_GetSinglePlayer()
 {
 	/*
@@ -28,7 +29,7 @@ inline CBasePlayer *AI_GetSinglePlayer()
 		return NULL;
 	}
 	*/
-
+	
 	return UTIL_GetLocalPlayer();
 }
 
