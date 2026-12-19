@@ -1104,7 +1104,9 @@ END_PREDICTION_DATA()
 void CWeaponFlechetteShotgun::Precache( void )
 {
 	BaseClass::Precache();
+#ifndef CLIENT_DLL
 	UTIL_PrecacheOther( "shotgun_flechette" );
+#endif
 }
 
 #ifndef CLIENT_DLL

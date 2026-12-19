@@ -17,6 +17,7 @@
 #include "view.h"
 #include "input.h"
 #include "filesystem.h"
+#include "bone_setup.h"
 #ifdef EZ2
 #include "view_scene.h"
 #include "viewrender.h"
@@ -1485,6 +1486,45 @@ static void BoneDumpEntity( CUtlBuffer &buf, C_BaseAnimating *pAnimating, const 
 	}
 
 	BoneDumpPrintf( buf, "  suspect bones: %d", nSuspect );
+
+	// Bone merge check: a bone merged entity takes the transforms of the bones it shares a name with in its
+	// parent, so those bones should sit exactly on top of each other.
+	C_BaseAnimating *pParentAnimating = pParent ? pParent->GetBaseAnimating() : NULL;
+	CStudioHdr *pParentHdr = pParentAnimating ? pParentAnimating->GetModelPtr() : NULL;
+	if ( pAnimating->IsEffectActive( EF_BONEMERGE ) && pParentHdr )
+	{
+		int nMatched = 0;
+		int nMismatched = 0;
+		for ( int i = 0; i < pHdr->numbones(); i++ )
+		{
+			if ( !( pHdr->boneFlags( i ) & BONE_USED_BY_ANYTHING ) )
+				continue;
+
+			int iParentBone = Studio_BoneIndexByName( pParentHdr, pHdr->pBone( i )->pszName() );
+			if ( iParentBone < 0 )
+				continue;
+
+			matrix3x4_t parentBoneToWorld;
+			pParentAnimating->GetBoneTransform( iParentBone, parentBoneToWorld );
+			Vector vecParentBone;
+			MatrixPosition( parentBoneToWorld, vecParentBone );
+
+			float flOffset = bonePositions[i].DistTo( vecParentBone );
+			nMatched++;
+			if ( flOffset > 1.0f )
+			{
+				nMismatched++;
+			}
+
+			BoneDumpPrintf( buf, "  merge %-36s child bone %2d parent bone %2d parent flags 0x%05x%s offset from parent bone %.1f%s",
+				pHdr->pBone( i )->pszName(), i, iParentBone, pParentHdr->boneFlags( iParentBone ),
+				( pParentHdr->boneFlags( iParentBone ) & BONE_USED_BY_BONE_MERGE ) ? "" : " NOT-FLAGGED-FOR-MERGE", flOffset,
+				( flOffset > 1.0f ) ? " NOT-FOLLOWING" : "" );
+		}
+
+		BoneDumpPrintf( buf, "  merge check: %d of %d bones share a name with the parent model, %d of those are not following it",
+			nMatched, pHdr->numbones(), nMismatched );
+	}
 }
 
 CON_COMMAND( cl_ez2coop_dumpbones, "Dumps the animation state and bones of a player and everything attached to it to the console and ez2coop_bonedump.txt. Usage: cl_ez2coop_dumpbones [entindex] (defaults to the local player)" )

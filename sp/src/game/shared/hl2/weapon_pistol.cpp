@@ -875,11 +875,13 @@ void CWeaponPulsePistol::Precache( void )
 {
 	PrecacheModel( "effects/fluttercore.vmt" );
 
+#ifndef CLIENT_DLL
 	// TEMP assets
 	// Until we know what the alt-fire is going to look like, let's just
 	// steal all the assets from these two NPCs.
 	UTIL_PrecacheOther( "npc_vortigaunt" );
 	UTIL_PrecacheOther( "npc_stalker" );
+#endif
 
 	BaseClass::Precache();
 }

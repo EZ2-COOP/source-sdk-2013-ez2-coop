@@ -5,7 +5,7 @@
 //-----------------------------------------------------------------------------
 
 $Macro SRCDIR		"..\.."
-$Macro GAMENAME 	"mod_ez2"
+$Macro GAMENAME 	"ez2coop"
 
 $Include "$SRCDIR\game\server\server_base.vpc"
 

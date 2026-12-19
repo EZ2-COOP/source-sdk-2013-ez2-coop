@@ -686,7 +686,7 @@ CBasePlayer *UTIL_GetLocalPlayer( void )
 	}
 
 	//try to return literally any other client on the server
-	for ( int i = 1; i < gpGlobals->maxClients; i++ )
+	for ( int i = 1; i <= gpGlobals->maxClients; i++ )
 	{
 		CBasePlayer *pPlayer = UTIL_PlayerByIndex( i );
 			
@@ -708,7 +708,7 @@ CBasePlayer *UTIL_GetNearestPlayer( CBaseEntity *pLooker, bool bNeedsLOS )
 	float flFinalDistance = 3.40282e+038;
 	CBasePlayer *pFinalPlayer = NULL;
 
-	for ( int i = 1; i < gpGlobals->maxClients; i++ )
+	for ( int i = 1; i <= gpGlobals->maxClients; i++ )
 	{
 		CBasePlayer *pPlayer = UTIL_PlayerByIndex( i );
 
