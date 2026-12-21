@@ -2,7 +2,7 @@
 {
 	game 		"Entropy : Zero 2 Coop Mod"
 	gamepadui_title		"E N T R O P Y : Z E R O  2"
-	ez2_version			"1.7.1 coop-0.1.1"
+	ez2_version			"v2.2 coop-0.2.1"
 	supportsvr	0
 
 	GameData	"bin/EntropyZero2.fgd"
