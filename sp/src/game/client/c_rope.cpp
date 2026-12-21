@@ -24,6 +24,7 @@
 #include "materialsystem/imaterialsystemhardwareconfig.h"
 #include "tier1/callqueue.h"
 #include "tier1/memstack.h"
+#include <time.h>
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -118,6 +119,9 @@ static ConVar r_queued_ropes( "r_queued_ropes", "1" );
 static ConVar r_ropetranslucent( "r_ropetranslucent", "1");
 static ConVar r_rope_holiday_light_scale( "r_rope_holiday_light_scale", "0.055", FCVAR_DEVELOPMENTONLY );
 static ConVar r_ropes_holiday_lights_allowed( "r_ropes_holiday_lights_allowed", "1", FCVAR_DEVELOPMENTONLY );
+static ConVar r_ropes_holiday_lights( "r_ropes_holiday_lights", "1", FCVAR_ARCHIVE, "Christmas lights on ropes. 0 = off, 1 = on during the Christmas holiday (Dec 1 - Jan 7), 2 = always on." );
+
+void HolidayLightsFadeRope( int nRopeIndex, int nNodes, int nSubdivs );
 
 static ConVar rope_wind_dist( "rope_wind_dist", "1000", 0, "Don't use CPU applying small wind gusts to ropes when they're past this distance." );
 static ConVar rope_averagelight( "rope_averagelight", "1", 0, "Makes ropes use average of cubemap lighting instead of max intensity." );
@@ -341,6 +345,7 @@ private:
 
 #ifdef MAPBASE
 	void DrawRenderCache_NonQueued( bool bShadowDepth, RopeRenderData_t *pRenderCache, int nRenderCacheCount, const Vector &vCurrentViewForward, const Vector &vCurrentViewOrigin, C_RopeKeyframe::BuildRopeQueuedData_t *pBuildRopeQueuedData, CThreadFastMutex *pRopeDataMutex );
+	void DispatchHolidayLights( RopeRenderData_t *pRenderCache, int nRenderCacheCount );
 #else
 	CUtlLinkedList<RopeQueuedRenderCache_t> m_RopeQueuedRenderCaches;
 #endif
@@ -871,6 +876,11 @@ void CRopeManager::DrawRenderCache( bool bShadowDepth )
 	// Check to see if we want to render the ropes.
 	if( !r_drawropes.GetBool() )
 		return;
+
+	if ( IsHolidayLightMode() )
+	{
+		DispatchHolidayLights( m_aRenderCache.Base(), iRenderCacheCount );
+	}
 #endif
 
 	Vector vForward = CurrentViewForward();
@@ -990,12 +1000,6 @@ void CRopeManager::DrawRenderCache( bool bShadowDepth )
 
 		Assert( ((void *)pVectorWrite == (void *)(((uint8 *)pMemory) + iMemoryNeeded)) && ((void *)pWriteRopeQueuedData == (void *)pVectorDataStart));		
 		pCallQueue->QueueCall( this, &CRopeManager::DrawRenderCache_NonQueued, bShadowDepth, pRenderCachesStart, iRenderCacheCount, vForward, vOrigin, pBuildRopeQueuedDataStart, pRopeDataMutex );
-
-		if ( IsHolidayLightMode() )
-		{
-			// With holiday lights we need to also build the ropes non-queued without rendering them
-			DrawRenderCache_NonQueued( bShadowDepth, m_aRenderCache.Base(), iRenderCacheCount, vForward, vOrigin, NULL, NULL );
-		}
 #else
 		Assert( ((void *)pVectorWrite == (void *)(((uint8 *)pMemory) + iMemoryNeeded)) && ((void *)pWriteRopeQueuedData == (void *)pVectorDataStart));		
 		pCallQueue->QueueCall( this, &CRopeManager::DrawRenderCache_NonQueued, bShadowDepth, pRenderCachesStart, iRenderCacheCount, vForward, vOrigin, pBuildRopeQueuedDataStart );
@@ -1044,6 +1048,27 @@ bool CRopeManager::IsHolidayLightMode( void )
 		m_nHolidayLightsStyle = 1;
 	}
 #endif // TF_CLIENT_DLL
+
+#else // USES_ECON_ITEMS
+
+	if ( !m_bHolidayInitialized )
+	{
+		m_bHolidayInitialized = true;
+
+		time_t timeNow;
+		time( &timeNow );
+
+		// December 1st through January 7th
+		struct tm tmNow;
+		if ( Plat_localtime( &timeNow, &tmNow ) )
+		{
+			m_bDrawHolidayLights = ( tmNow.tm_mon == 11 ) || ( tmNow.tm_mon == 0 && tmNow.tm_mday <= 7 );
+		}
+	}
+
+	// 0 = off, 1 = only during the holiday, 2 = always
+	int nMode = r_ropes_holiday_lights.GetInt();
+	bDrawHolidayLights = ( nMode >= 2 ) || ( nMode == 1 && m_bDrawHolidayLights );
 
 #endif // USES_ECON_ITEMS
 
@@ -1451,6 +1476,8 @@ void C_RopeKeyframe::CPhysicsDelegate::ApplyConstraints( CSimplePhysics::CNode *
 // C_RopeKeyframe
 // ------------------------------------------------------------------------------------ //
 
+int C_RopeKeyframe::s_nLastRopeIndex = 0;
+
 C_RopeKeyframe::C_RopeKeyframe()
 {
 	m_bEndPointAttachmentPositionsDirty = true;
@@ -1482,6 +1509,8 @@ C_RopeKeyframe::C_RopeKeyframe()
 	m_flImpulse.Init();
 #endif
 
+	m_nRopeIndex = s_nLastRopeIndex++;
+
 	g_Ropes.AddToTail( this );
 }
 
@@ -1490,6 +1519,14 @@ C_RopeKeyframe::~C_RopeKeyframe()
 {
 	s_RopeManager.RemoveRopeFromQueuedRenderCaches( this );	
 	g_Ropes.FindAndRemove( this );
+
+#ifdef MAPBASE
+	HolidayLightsFadeRope( m_nRopeIndex, m_RopePhysics.NumNodes(), ( m_Subdiv != 255 ? m_Subdiv : rope_subdiv.GetInt() ) );
+#else
+	int nSubdivCount;
+	GetRopeSubdivVectors( &nSubdivCount );
+	HolidayLightsFadeRope( m_nRopeIndex, m_RopePhysics.NumNodes(), nSubdivCount );
+#endif
 
 #ifndef MAPBASE
 	if ( m_pBackMaterial )
@@ -2217,6 +2254,70 @@ inline void Catmull_Rom_Eval( const catmull_t &spline, const Vector &t, Vector &
 	output = spline.c + (t.x * spline.t) + (t.y*spline.t2) + (t.z * spline.t3);
 }
 
+#ifdef MAPBASE
+static Vector GetRopeSplinePoint( CSimplePhysics::CNode *pNode, int nNodes, int iPoint )
+{
+	if ( iPoint < 0 )
+		return pNode[0].m_vPredicted * 2.0f - pNode[1].m_vPredicted;
+
+	if ( iPoint >= nNodes )
+		return pNode[nNodes-1].m_vPredicted * 2.0f - pNode[nNodes-2].m_vPredicted;
+
+	return pNode[iPoint].m_vPredicted;
+}
+
+void CRopeManager::DispatchHolidayLights( RopeRenderData_t *pRenderCache, int nRenderCacheCount )
+{
+	const float flScale = r_rope_holiday_light_scale.GetFloat();
+	if ( flScale <= 0.0f )
+		return;
+
+	const int defaultSubdiv = rope_subdiv.GetInt();
+
+	for ( int iRenderCache = 0; iRenderCache < nRenderCacheCount; ++iRenderCache )
+	{
+		int nCacheCount = pRenderCache[iRenderCache].m_nCacheCount;
+		for ( int iCache = 0; iCache < nCacheCount; ++iCache )
+		{
+			C_RopeKeyframe *pRope = pRenderCache[iRenderCache].m_aCache[iCache];
+			if ( !pRope )
+				continue;
+
+			const int nNodes = pRope->m_RopePhysics.NumNodes();
+			const int nSubdivs = ( pRope->m_Subdiv != 255 ? pRope->m_Subdiv : defaultSubdiv );
+			CSimplePhysics::CNode *pNode = pRope->m_RopePhysics.GetFirstNode();
+
+			CEffectData data;
+			data.m_nMaterial = pRope->m_nRopeIndex;
+			data.m_flScale = flScale;
+
+			for ( int iNode = 0; iNode < nNodes; ++iNode )
+			{
+				data.m_nHitBox = ( iNode << 8 );
+				data.m_vOrigin = pNode[iNode].m_vPredicted;
+				DispatchEffect( "TF_HolidayLight", data );
+
+				if ( iNode == nNodes - 1 )
+					break;
+
+				catmull_t spline;
+				Catmull_Rom_Spline_Matrix( GetRopeSplinePoint( pNode, nNodes, iNode - 1 ), GetRopeSplinePoint( pNode, nNodes, iNode ),
+					GetRopeSplinePoint( pNode, nNodes, iNode + 1 ), GetRopeSplinePoint( pNode, nNodes, iNode + 2 ), spline );
+
+				for ( int iSubdiv = 1; iSubdiv <= nSubdivs; ++iSubdiv )
+				{
+					float flT = iSubdiv / float( nSubdivs + 1 );
+					Catmull_Rom_Eval( spline, Vector( flT, flT * flT, flT * flT * flT ), data.m_vOrigin );
+
+					data.m_nHitBox++;
+					DispatchEffect( "TF_HolidayLight", data );
+				}
+			}
+		}
+	}
+}
+#endif
+
 #ifndef MAPBASE
 //-----------------------------------------------------------------------------
 // Purpose:
@@ -2252,7 +2353,7 @@ void C_RopeKeyframe::BuildRope( RopeSegData_t *pSegmentData, const Vector &vCurr
 
 		if ( !bQueued && RopeManager()->IsHolidayLightMode() && r_rope_holiday_light_scale.GetFloat() > 0.0f )
 		{
-			data.m_nMaterial = reinterpret_cast< int >( this );
+			data.m_nMaterial = m_nRopeIndex;
 			data.m_nHitBox = ( iNode << 8 );
 			data.m_flScale = r_rope_holiday_light_scale.GetFloat();
 			data.m_vOrigin = pSegmentData->m_Segments[nSegmentCount].m_vPos;

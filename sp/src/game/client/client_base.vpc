@@ -339,6 +339,7 @@ $Project
 		$File	"$SRCDIR\game\shared\func_ladder.cpp"
 		$File	"functionproxy.cpp"
 		$File	"fx_blood.cpp"
+		$File	"fx_christmaslights.cpp"
 		$File	"fx_cube.cpp"
 		$File	"fx_explosion.cpp"
 		$File	"fx_fleck.cpp"
