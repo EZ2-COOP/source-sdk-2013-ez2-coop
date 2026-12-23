@@ -10,6 +10,7 @@
 #include "text_message.h"
 #include "vguicenterprint.h"
 #include "hud_basechat.h"
+#include "c_playerresource.h"
 #include <vgui/ILocalize.h>
 
 
@@ -36,6 +37,17 @@ void CHudChat::Init( void )
 	HOOK_HUD_MESSAGE( CHudChat, SayText );
 	HOOK_HUD_MESSAGE( CHudChat, SayText2 );
 	HOOK_HUD_MESSAGE( CHudChat, TextMsg );
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Players who have picked a colour with cl_name_color get it in chat
+//-----------------------------------------------------------------------------
+Color CHudChat::GetClientColor( int clientIndex )
+{
+	if ( g_PR && g_PR->HasNameColor( clientIndex ) )
+		return g_PR->GetNameColor( clientIndex );
+
+	return BaseClass::GetClientColor( clientIndex );
 }
 
 //-----------------------------------------------------------------------------

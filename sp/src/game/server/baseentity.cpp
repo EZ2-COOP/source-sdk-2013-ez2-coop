@@ -74,6 +74,10 @@
 #include "tf_gamerules.h"
 #endif
 
+#if defined( HL2_DLL ) && !defined( HL2MP )
+#include "hl2_gamerules.h"
+#endif
+
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
@@ -1836,6 +1840,13 @@ void CBaseEntity::SendOnKilledGameEvent( const CTakeDamageInfo &info )
 		event->SetInt( "damagebits", info.GetDamageType() );
 		gameeventmanager->FireEvent( event );
 	}
+
+#if defined( HL2_DLL ) && !defined( HL2MP )
+	if ( g_pGameRules )
+	{
+		HL2GameRules()->DeathNotice( this, info );
+	}
+#endif
 }
 
 void CBaseEntity::Event_KilledOther( CBaseEntity *pVictim, const CTakeDamageInfo &info )

@@ -45,6 +45,19 @@ enum
 #define DMG_MISSILEDEFENSE	(DMG_LASTGENERICFLAG<<2)	// The only kind of damage missiles take. (special missile defense)
 
 
+//--------------------------------------------------------------------------
+// Death notice sides. There are no teams in co-op, so death notices colour a
+// player by their own colour and everything else by what it is to the players.
+//--------------------------------------------------------------------------
+enum
+{
+	DEATHNOTICE_SIDE_PLAYER = 0,
+	DEATHNOTICE_SIDE_FRIENDLY,
+	DEATHNOTICE_SIDE_ENEMY,
+	DEATHNOTICE_SIDE_NEUTRAL,
+};
+
+
 #ifdef EZ
 //--------------
 // ENTROPY : ZERO DEFINITIONS

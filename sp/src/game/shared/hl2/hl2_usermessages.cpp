@@ -51,6 +51,7 @@ void RegisterUserMessages( void )
 #endif
 	usermessages->Register( "AchievementEvent", -1 );
 	usermessages->Register( "UpdateJalopyRadar", -1 );
+	usermessages->Register( "KillFeed", -1 );
 
 #ifdef EZ2
 	usermessages->Register( "SLAMExploded", 1 );

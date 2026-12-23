@@ -21,6 +21,7 @@ public:
 	CHudChat( const char *pElementName );
 
 	virtual void	Init( void );
+	virtual Color	GetClientColor( int clientIndex );
 
 	void			MsgFunc_SayText(bf_read &msg);
 	void			MsgFunc_SayText2( bf_read &msg );

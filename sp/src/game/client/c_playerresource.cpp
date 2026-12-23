@@ -18,6 +18,8 @@
 
 const float PLAYER_RESOURCE_THINK_INTERVAL = 0.2f;
 
+ConVar cl_name_color( "cl_name_color", "", FCVAR_USERINFO | FCVAR_ARCHIVE, "The color of your name in the killfeed and in chat (R G B, 0-255). Leave empty for the default." );
+
 IMPLEMENT_CLIENTCLASS_DT_NOBASE(C_PlayerResource, DT_PlayerResource, CPlayerResource)
 	RecvPropArray3( RECVINFO_ARRAY(m_iPing), RecvPropInt( RECVINFO(m_iPing[0]))),
 	RecvPropArray3( RECVINFO_ARRAY(m_iScore), RecvPropInt( RECVINFO(m_iScore[0]))),
@@ -26,6 +28,7 @@ IMPLEMENT_CLIENTCLASS_DT_NOBASE(C_PlayerResource, DT_PlayerResource, CPlayerReso
 	RecvPropArray3( RECVINFO_ARRAY(m_iTeam), RecvPropInt( RECVINFO(m_iTeam[0]))),
 	RecvPropArray3( RECVINFO_ARRAY(m_bAlive), RecvPropInt( RECVINFO(m_bAlive[0]))),
 	RecvPropArray3( RECVINFO_ARRAY(m_iHealth), RecvPropInt( RECVINFO(m_iHealth[0]))),
+	RecvPropArray3( RECVINFO_ARRAY(m_iNameColor), RecvPropInt( RECVINFO(m_iNameColor[0]))),
 END_RECV_TABLE()
 
 BEGIN_PREDICTION_DATA( C_PlayerResource )
@@ -38,6 +41,7 @@ BEGIN_PREDICTION_DATA( C_PlayerResource )
 	DEFINE_PRED_ARRAY( m_iTeam, FIELD_INTEGER, MAX_PLAYERS+1, FTYPEDESC_PRIVATE ),
 	DEFINE_PRED_ARRAY( m_bAlive, FIELD_BOOLEAN, MAX_PLAYERS+1, FTYPEDESC_PRIVATE ),
 	DEFINE_PRED_ARRAY( m_iHealth, FIELD_INTEGER, MAX_PLAYERS+1, FTYPEDESC_PRIVATE ),
+	DEFINE_PRED_ARRAY( m_iNameColor, FIELD_INTEGER, MAX_PLAYERS+1, FTYPEDESC_PRIVATE ),
 
 END_PREDICTION_DATA()	
 
@@ -58,6 +62,7 @@ C_PlayerResource::C_PlayerResource()
 	memset( m_iTeam, 0, sizeof( m_iTeam ) );
 	memset( m_bAlive, 0, sizeof( m_bAlive ) );
 	memset( m_iHealth, 0, sizeof( m_iHealth ) );
+	memset( m_iNameColor, 0, sizeof( m_iNameColor ) );
 	m_szUnconnectedName = 0;
 	
 	for ( int i=0; i<MAX_TEAMS; i++ )
@@ -306,6 +311,25 @@ int	C_PlayerResource::GetHealth( int iIndex )
 		return 0;
 
 	return m_iHealth[iIndex];
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: The colour a player has chosen for their name with cl_name_color
+//-----------------------------------------------------------------------------
+bool C_PlayerResource::HasNameColor( int iIndex )
+{
+	if ( iIndex < 1 || iIndex > MAX_PLAYERS || !IsConnected( iIndex ) )
+		return false;
+
+	return ( m_iNameColor[iIndex] & ( 1 << 24 ) ) != 0;
+}
+
+Color C_PlayerResource::GetNameColor( int iIndex )
+{
+	if ( !HasNameColor( iIndex ) )
+		return COLOR_YELLOW;
+
+	return Color( ( m_iNameColor[iIndex] >> 16 ) & 0xFF, ( m_iNameColor[iIndex] >> 8 ) & 0xFF, m_iNameColor[iIndex] & 0xFF, 255 );
 }
 
 const Color &C_PlayerResource::GetTeamColor(int index )

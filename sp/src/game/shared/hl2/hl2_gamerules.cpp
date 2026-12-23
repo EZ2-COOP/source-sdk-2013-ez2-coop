@@ -547,6 +547,282 @@ ConVar  alyx_darkness_force( "alyx_darkness_force", "0", FCVAR_CHEAT | FCVAR_REP
 		}
 	}
 
+	static ConVar sv_killfeed( "sv_killfeed", "2", 0, "Which deaths are shown in the killfeed. 0 = none, 1 = deaths involving a player, 2 = all deaths." );
+
+	//-----------------------------------------------------------------------------
+	// Purpose: Readable names for the death notices. Players use their own name,
+	//			NPCs have no name of their own so they are looked up by classname.
+	//-----------------------------------------------------------------------------
+	struct DeathNoticeNPCName_t
+	{
+		const char *pszClassname;
+		const char *pszName;
+	};
+
+	static const DeathNoticeNPCName_t g_DeathNoticeNPCNames[] =
+	{
+		{ "npc_advisor",			"Advisor" },
+		{ "npc_advisor_flyer",		"Flying Advisor" },
+		{ "npc_alyx",				"Alyx Vance" },
+		{ "npc_antlion",			"Antlion" },
+		{ "npc_antlion_grub",		"Antlion Grub" },
+		{ "npc_antlionguard",		"Antlion Guard" },
+		{ "npc_arbeit_turret_floor","Arbeit Turret" },
+		{ "npc_assassin",			"Assassin" },
+		{ "npc_badcop",				"Bad Cop" },
+		{ "npc_barnacle",			"Barnacle" },
+		{ "npc_barney",				"Barney Calhoun" },
+		{ "npc_breen",				"Dr. Breen" },
+		{ "npc_bullseye",			"Bullseye" },
+		{ "npc_citizen",			"Citizen" },
+		{ "npc_clawscanner",		"Claw Scanner" },
+		{ "npc_clonecop",			"Clone Cop" },
+		{ "npc_combine_camera",		"Combine Camera" },
+		{ "npc_combine_cannon",		"Combine Cannon" },
+		{ "npc_combine_s",			"Combine Soldier" },
+		{ "npc_combinedropship",	"Combine Dropship" },
+		{ "npc_combinegunship",		"Combine Gunship" },
+		{ "npc_crabsynth",			"Crab Synth" },
+		{ "npc_crow",				"Crow" },
+		{ "npc_cscanner",			"City Scanner" },
+		{ "npc_dog",				"Dog" },
+		{ "npc_eli",				"Dr. Eli Vance" },
+		{ "npc_fastzombie",			"Fast Zombie" },
+		{ "npc_fastzombie_torso",	"Fast Zombie Torso" },
+		{ "npc_fisherman",			"Fisherman" },
+		{ "npc_gman",				"G-Man" },
+		{ "npc_headcrab",			"Headcrab" },
+		{ "npc_headcrab_black",		"Black Headcrab" },
+		{ "npc_headcrab_fast",		"Fast Headcrab" },
+		{ "npc_headcrab_poison",	"Poison Headcrab" },
+		{ "npc_helicopter",			"Combine Helicopter" },
+		{ "npc_hunter",				"Hunter" },
+		{ "npc_husk_crabsynth",		"Husk Crab Synth" },
+		{ "npc_husk_mortarsynth",	"Husk Mortar Synth" },
+		{ "npc_husk_police",		"Husk Police" },
+		{ "npc_husk_soldier",		"Husk Soldier" },
+		{ "npc_husk_strider",		"Husk Strider" },
+		{ "npc_husk_zombine",		"Husk Zombine" },
+		{ "npc_kleiner",			"Dr. Kleiner" },
+		{ "npc_magnusson",			"Dr. Magnusson" },
+		{ "npc_manhack",			"Manhack" },
+		{ "npc_metropolice",		"Metrocop" },
+		{ "npc_metrozombie",		"Metrozombie" },
+		{ "npc_miniturret",			"Mini Turret" },
+		{ "npc_monk",				"Father Grigori" },
+		{ "npc_mortarsynth",		"Mortar Synth" },
+		{ "npc_mossman",			"Dr. Mossman" },
+		{ "npc_pigeon",				"Pigeon" },
+		{ "npc_poisonzombie",		"Poison Zombie" },
+		{ "npc_rollermine",			"Rollermine" },
+		{ "npc_seagull",			"Seagull" },
+		{ "npc_sniper",				"Combine Sniper" },
+		{ "npc_stalker",			"Stalker" },
+		{ "npc_strider",			"Strider" },
+		{ "npc_turret_ceiling",		"Ceiling Turret" },
+		{ "npc_turret_floor",		"Turret" },
+		{ "npc_turret_ground",		"Ground Turret" },
+		{ "npc_vortigaunt",			"Vortigaunt" },
+		{ "npc_wilson",				"Wilson" },
+		{ "npc_zassassin",			"Zombie Assassin" },
+		{ "npc_zombie",				"Zombie" },
+		{ "npc_zombie_torso",		"Zombie Torso" },
+		{ "npc_zombine",			"Zombine" },
+	};
+
+	static void GetDeathNoticeName( CBaseEntity *pEntity, char *pszName, int nMaxLen )
+	{
+		pszName[0] = '\0';
+
+		if ( !pEntity )
+			return;
+
+		if ( pEntity->IsPlayer() )
+		{
+			Q_strncpy( pszName, ToBasePlayer( pEntity )->GetPlayerName(), nMaxLen );
+			return;
+		}
+
+		for ( int i = 0; i < ARRAYSIZE( g_DeathNoticeNPCNames ); i++ )
+		{
+			if ( FStrEq( pEntity->GetClassname(), g_DeathNoticeNPCNames[i].pszClassname ) )
+			{
+				Q_strncpy( pszName, g_DeathNoticeNPCNames[i].pszName, nMaxLen );
+				return;
+			}
+		}
+
+		// Not in the table, so use the classname without the npc_ prefix, as words
+		const char *pszClassname = pEntity->GetClassname();
+		if ( Q_strncmp( pszClassname, "npc_", 4 ) == 0 )
+		{
+			pszClassname += 4;
+		}
+
+		Q_strncpy( pszName, pszClassname, nMaxLen );
+		for ( char *p = pszName; *p; p++ )
+		{
+			if ( *p == '_' )
+			{
+				*p = ' ';
+			}
+		}
+		pszName[0] = toupper( pszName[0] );
+	}
+
+	//-----------------------------------------------------------------------------
+	// Purpose: There are no teams in co-op, so what an NPC is to the players decides its
+	//			colour in the death notices. Players are coloured by their own colour,
+	//			NPCs on the players' side are friendly, wildlife is neutral and everything
+	//			else is an enemy.
+	//-----------------------------------------------------------------------------
+	static int GetDeathNoticeSide( CBaseEntity *pEntity )
+	{
+		if ( !pEntity )
+			return DEATHNOTICE_SIDE_NEUTRAL;
+
+		if ( pEntity->IsPlayer() )
+			return DEATHNOTICE_SIDE_PLAYER;
+
+		CAI_BaseNPC *pNPC = pEntity->MyNPCPointer();
+		if ( !pNPC )
+			return DEATHNOTICE_SIDE_NEUTRAL;
+
+		// The AI relationships have wildlife (birds) hating the player so that they flee, but they aren't enemies
+		if ( pNPC->Classify() == CLASS_EARTH_FAUNA )
+			return DEATHNOTICE_SIDE_NEUTRAL;
+
+		// Citizens are on the players' side even while they are passive and have no opinion of them
+		if ( pNPC->Classify() == CLASS_CITIZEN_PASSIVE || pNPC->Classify() == CLASS_CITIZEN_REBEL )
+			return DEATHNOTICE_SIDE_FRIENDLY;
+
+		for ( int i = 1; i <= gpGlobals->maxClients; i++ )
+		{
+			CBasePlayer *pPlayer = UTIL_PlayerByIndex( i );
+			if ( pPlayer && pNPC->IRelationType( pPlayer ) == D_LI )
+				return DEATHNOTICE_SIDE_FRIENDLY;
+		}
+
+		// The game keeps some combine units (scanners, metrocops) neutral toward the players until they become criminals, but they are still enemies
+		return DEATHNOTICE_SIDE_ENEMY;
+	}
+
+	//-----------------------------------------------------------------------------
+	// Purpose: Ported from CHL2MPRules::DeathNotice. Victims and killers can be NPCs,
+	//			which have no user ID, so entity indices are used instead.
+	//-----------------------------------------------------------------------------
+	void CHalfLife2::DeathNotice( CBaseEntity *pVictim, const CTakeDamageInfo &info )
+	{
+		if ( sv_killfeed.GetInt() == 0 )
+			return;
+
+		// Work out what killed the victim, and send a message to all clients about it
+		const char *killer_weapon_name = "world";		// by default, the victim is killed by the world
+		int killer_ID = 0;
+
+		// Find the killer & the scorer
+		CBaseEntity *pInflictor = info.GetInflictor();
+		CBaseEntity *pKiller = info.GetAttacker();
+		CBaseCombatCharacter *pScorer = pKiller ? pKiller->MyCombatCharacterPointer() : NULL;
+
+		if ( sv_killfeed.GetInt() == 1 && !pVictim->IsPlayer() && !( pScorer && pScorer->IsPlayer() ) )
+			return;
+
+		// Custom kill type?
+		const char *pszCustomName = info.GetDamageCustom() ? GetDamageCustomString( info ) : NULL;
+		if ( pszCustomName )
+		{
+			killer_weapon_name = pszCustomName;
+			if ( pScorer )
+			{
+				killer_ID = pScorer->entindex();
+			}
+		}
+		else
+		{
+			// Is the killer a character?
+			if ( pScorer )
+			{
+				killer_ID = pScorer->entindex();
+
+				if ( pInflictor )
+				{
+					if ( pInflictor == pScorer )
+					{
+						// If the inflictor is the killer, then it must be their current weapon doing the damage
+						if ( pScorer->GetActiveWeapon() )
+						{
+							killer_weapon_name = pScorer->GetActiveWeapon()->GetClassname();
+						}
+						else if ( pScorer->IsNPC() )
+						{
+							// An NPC that fights without a weapon, such as an antlion or a turret
+							killer_weapon_name = pScorer->GetClassname();
+						}
+					}
+					else
+					{
+						killer_weapon_name = pInflictor->GetClassname();  // it's just that easy
+					}
+				}
+			}
+			else
+			{
+				if ( pInflictor )
+				{
+					killer_weapon_name = pInflictor->GetClassname();
+				}
+			}
+
+			// strip the NPC_* or weapon_* from the inflictor's classname
+			if ( strncmp( killer_weapon_name, "weapon_", 7 ) == 0 )
+			{
+				killer_weapon_name += 7;
+			}
+			else if ( strncmp( killer_weapon_name, "npc_", 4 ) == 0 )
+			{
+				killer_weapon_name += 4;
+			}
+			else if ( strncmp( killer_weapon_name, "func_", 5 ) == 0 )
+			{
+				killer_weapon_name += 5;
+			}
+			else if ( strstr( killer_weapon_name, "physics" ) )
+			{
+				killer_weapon_name = "physics";
+			}
+
+			if ( strcmp( killer_weapon_name, "prop_combine_ball" ) == 0 )
+			{
+				killer_weapon_name = "combine_ball";
+			}
+			else if ( strcmp( killer_weapon_name, "grenade_ar2" ) == 0 )
+			{
+				killer_weapon_name = "smg1_grenade";
+			}
+			else if ( strcmp( killer_weapon_name, "satchel" ) == 0 || strcmp( killer_weapon_name, "tripmine" ) == 0 )
+			{
+				killer_weapon_name = "slam";
+			}
+		}
+
+		char szVictimName[64];
+		char szKillerName[64];
+		GetDeathNoticeName( pVictim, szVictimName, sizeof( szVictimName ) );
+		GetDeathNoticeName( pScorer, szKillerName, sizeof( szKillerName ) );
+
+		CReliableBroadcastRecipientFilter filter;
+		UserMessageBegin( filter, "KillFeed" );
+			WRITE_SHORT( pVictim->entindex() );
+			WRITE_SHORT( killer_ID );
+			WRITE_STRING( szVictimName );
+			WRITE_STRING( szKillerName );
+			WRITE_BYTE( GetDeathNoticeSide( pVictim ) );
+			WRITE_BYTE( GetDeathNoticeSide( pScorer ) );
+			WRITE_STRING( killer_weapon_name );
+		MessageEnd();
+	}
+
 	extern ConVar friendlyfire;
 	bool CHalfLife2::FPlayerCanTakeDamage( CBasePlayer *pPlayer, CBaseEntity *pAttacker, const CTakeDamageInfo &info )
 	{

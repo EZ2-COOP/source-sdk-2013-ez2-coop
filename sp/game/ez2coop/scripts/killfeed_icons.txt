@@ -1,0 +1,45 @@
+// Icons for the killfeed.
+//
+//
+// If a weapon is in more than one font the one lower down in this file is used.
+//
+// A weapon that is not in this file gets the icon from its weapon script. If it has none, it is
+// drawn as the word "killed", and a death with no killer as "died". Give "_default" a character
+// to have that drawn for these instead.
+// To-do: Add icons for those that are missing. - Saint
+
+"KillFeedIcons"
+{
+	"resource/hl2mp.ttf"
+	{
+		"tall"		"32"
+		"ycenter"	"0.3"
+
+		"357"				"."
+		"ar2"				"2"
+		"crossbow_bolt"		"1"
+		"smg1"				"/"
+		"shotgun"			"0"
+		"rpg_missile"		"3"
+		"grenade_frag"		"4"
+		"pistol"			"-"
+		"physics"			"9"
+		"combine_ball"		"8"
+		"smg1_grenade"		"7"
+		"stunstick"			"!"
+		"slam"				"*"
+		"crowbar"			"6"
+	}
+
+	// A font of your own goes here, for example
+	//
+	// "resource/ez2_killicons.ttf"
+	// {
+	//		"tall"		"32"
+	//		"ycenter"	"0.5"
+	//
+	//		"_default"		"A"
+	//		"antlion"		"B"
+	//		"turret_floor"	"0xE001"
+	// }
+}

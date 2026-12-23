@@ -114,7 +114,7 @@ void CHolidayLightManager::AddHolidayLight( const CEffectData &data )
 
 	// In the skybox?
 	sky3dparams_t *pSky = &(pPlayer->m_Local.m_skybox3d);
-	if ( pSky->origin->DistTo( data.m_vOrigin ) < 2000.0f )
+	if ( pSky->area != 255 && pSky->origin->DistTo( data.m_vOrigin ) < 2000.0f )
 		return;
 
 	HolidayLightData_t newData;

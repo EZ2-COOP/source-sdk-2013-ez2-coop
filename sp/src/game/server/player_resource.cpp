@@ -23,6 +23,7 @@ IMPLEMENT_SERVERCLASS_ST_NOBASE(CPlayerResource, DT_PlayerResource)
 	SendPropArray3( SENDINFO_ARRAY3(m_iTeam), SendPropInt( SENDINFO_ARRAY(m_iTeam), 4 ) ),
 	SendPropArray3( SENDINFO_ARRAY3(m_bAlive), SendPropInt( SENDINFO_ARRAY(m_bAlive), 1, SPROP_UNSIGNED ) ),
 	SendPropArray3( SENDINFO_ARRAY3(m_iHealth), SendPropInt( SENDINFO_ARRAY(m_iHealth), -1, SPROP_VARINT | SPROP_UNSIGNED ) ),
+	SendPropArray3( SENDINFO_ARRAY3(m_iNameColor), SendPropInt( SENDINFO_ARRAY(m_iNameColor), 25, SPROP_UNSIGNED ) ),
 END_SEND_TABLE()
 
 BEGIN_DATADESC( CPlayerResource )
@@ -60,6 +61,7 @@ void CPlayerResource::Spawn( void )
 		m_bConnected.Set( i, 0 );
 		m_iTeam.Set( i, 0 );
 		m_bAlive.Set( i, 0 );
+		m_iNameColor.Set( i, 0 );
 	}
 
 	SetThink( &CPlayerResource::ResourceThink );
@@ -105,6 +107,17 @@ void CPlayerResource::UpdatePlayerData( void )
 			m_iTeam.Set( i, pPlayer->GetTeamNumber() );
 			m_bAlive.Set( i, pPlayer->IsAlive()?1:0 );
 			m_iHealth.Set(i, MAX( 0, pPlayer->GetHealth() ) );
+
+			// Bit 24 says the player has chosen a colour, the low 24 bits are R, G and B
+			int r, g, b;
+			if ( sscanf( engine->GetClientConVarValue( i, "cl_name_color" ), "%d %d %d", &r, &g, &b ) == 3 )
+			{
+				m_iNameColor.Set( i, ( 1 << 24 ) | ( clamp( r, 0, 255 ) << 16 ) | ( clamp( g, 0, 255 ) << 8 ) | clamp( b, 0, 255 ) );
+			}
+			else
+			{
+				m_iNameColor.Set( i, 0 );
+			}
 
 			// Don't update ping / packetloss everytime
 

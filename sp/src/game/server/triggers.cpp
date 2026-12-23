@@ -1486,6 +1486,10 @@ private:
 
 	void WarnAboutActiveLead( void );
 
+	void WaitThink( void );
+	bool IsPlayerWaiting( CBasePlayer *pPlayer );
+	int PlayersOutside( void );
+
 	static CBaseEntity *FindLandmark( const char *pLandmarkName );
 	static int AddTransitionToList( levellist_t *pLevelList, int listCount, const char *pMapName, const char *pLandmarkName, edict_t *pentLandmark );
 	static int InTransitionVolume( CBaseEntity *pEntity, const char *pVolumeName );
@@ -1509,8 +1513,9 @@ private:
 	char m_szMapName[cchMapNameMost];		// trigger_changelevel only:  next map
 	char m_szLandmarkName[cchMapNameMost];		// trigger_changelevel only:  landmark on next map
 	bool m_bTouched;
+	float m_flWaitDeadline;
 
-	CUtlVector< CBasePlayer *> m_aPlayersInside;
+	CUtlVector< CHandle<CBasePlayer> > m_aPlayersInside;
 
 	// Outputs
 	COutputEvent m_OnChangeLevel;
@@ -1529,6 +1534,7 @@ BEGIN_DATADESC( CChangeLevel )
 
 	// Function Pointers
 	DEFINE_FUNCTION( TouchChangeLevel ),
+	DEFINE_THINKFUNC( WaitThink ),
 
 	DEFINE_INPUTFUNC( FIELD_VOID, "ChangeLevel", InputChangeLevel ),
 
@@ -1658,6 +1664,7 @@ void CChangeLevel::Activate( void )
 	}
 
 	m_bTouched = false;
+	m_flWaitDeadline = 0.0f;
 }
 
 
@@ -1878,7 +1885,102 @@ CChangeLevel::~CChangeLevel()
 {
 }
 
-ConVar sv_wait_at_changelevel( "sv_wait_at_changelevel", "0", FCVAR_REPLICATED, "Set to 1 to make changelevel trigger wait for all players to be in it before actually changing the level" );
+ConVar sv_wait_at_changelevel( "sv_wait_at_changelevel", "1", FCVAR_REPLICATED, "Set to 1 to make changelevel trigger wait for all players to be in it before actually changing the level" );
+ConVar sv_wait_at_changelevel_timeout( "sv_wait_at_changelevel_timeout", "30", FCVAR_REPLICATED, "Seconds to wait for the remaining players once the first one reaches the changelevel trigger before changing level anyway. 0 waits for everyone, however long it takes. Only used when sv_wait_at_changelevel is 1." );
+
+bool CChangeLevel::IsPlayerWaiting( CBasePlayer *pPlayer )
+{
+	for ( int i = 0; i < m_aPlayersInside.Count(); i++ )
+	{
+		if ( m_aPlayersInside[i].Get() == pPlayer )
+			return true;
+	}
+
+	return false;
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Counts the players who still have to reach the trigger. Players who
+//			are dead, spectating or not connected can't get here, so they don't count.
+//-----------------------------------------------------------------------------
+int CChangeLevel::PlayersOutside( void )
+{
+	// Forget anyone who left or died while waiting
+	for ( int i = m_aPlayersInside.Count() - 1; i >= 0; i-- )
+	{
+		CBasePlayer *pWaiting = m_aPlayersInside[i].Get();
+		if ( !pWaiting || !pWaiting->IsConnected() || !pWaiting->IsAlive() )
+		{
+			m_aPlayersInside.Remove( i );
+		}
+	}
+
+	int nOutside = 0;
+	for ( int i = 1; i <= gpGlobals->maxClients; i++ )
+	{
+		CBasePlayer *pPlayer = UTIL_PlayerByIndex( i );
+		if ( !pPlayer || !pPlayer->IsConnected() || !pPlayer->IsAlive() || pPlayer->IsObserver() )
+		{
+			continue;
+		}
+
+		if ( !IsPlayerWaiting( pPlayer ) )
+		{
+			nOutside++;
+		}
+	}
+
+	return nOutside;
+}
+
+//-----------------------------------------------------------------------------
+// Purpose: Shows everyone who we're waiting for and how long is left
+//-----------------------------------------------------------------------------
+void CChangeLevel::WaitThink( void )
+{
+	int nOutside = PlayersOutside();
+
+	if ( m_aPlayersInside.Count() == 0 )
+	{
+		// Everyone who was waiting is gone, start over on the next touch
+		m_flWaitDeadline = 0.0f;
+		SetThink( NULL );
+		SetNextThink( TICK_NEVER_THINK );
+		return;
+	}
+
+	if ( nOutside > 0 )
+	{
+		char szMessage[128];
+		if ( m_flWaitDeadline > 0.0f )
+		{
+			int nSeconds = MAX( 0, (int)ceil( m_flWaitDeadline - gpGlobals->curtime ) );
+			Q_snprintf( szMessage, sizeof( szMessage ), "Waiting for %d more player%s\nChanging level in %d", nOutside, nOutside == 1 ? "" : "s", nSeconds );
+		}
+		else
+		{
+			Q_snprintf( szMessage, sizeof( szMessage ), "Waiting for %d more player%s", nOutside, nOutside == 1 ? "" : "s" );
+		}
+
+		hudtextparms_t textParms;
+		textParms.x = -1.0f;
+		textParms.y = 0.2f;
+		textParms.effect = 0;
+		textParms.r1 = textParms.r2 = 255;
+		textParms.g1 = textParms.g2 = 255;
+		textParms.b1 = textParms.b2 = 255;
+		textParms.a1 = textParms.a2 = 255;
+		textParms.fadeinTime = 0.0f;
+		textParms.fadeoutTime = 0.0f;
+		textParms.holdTime = 1.5f;
+		textParms.fxTime = 0.0f;
+		textParms.channel = 4;
+		UTIL_HudMessageAll( textParms, szMessage );
+	}
+
+	SetNextThink( gpGlobals->curtime + 1.0f );
+}
+
 //
 // GLOBALS ASSUMED SET:  st_szNextMap
 //
@@ -1889,31 +1991,34 @@ void CChangeLevel::TouchChangeLevel( CBaseEntity *pOther )
 		return;
 	if ( sv_wait_at_changelevel.GetInt() == 1 )
 	{
-		if ( m_aPlayersInside.Find( pPlayer ) == m_aPlayersInside.InvalidIndex() )
+		if ( !IsPlayerWaiting( pPlayer ) )
 		{
+			// A noclipping player doesn't change the level (see below), so don't freeze them in the air
+			if ( !pPlayer->IsInAVehicle() && pPlayer->GetMoveType() == MOVETYPE_NOCLIP && !noclip_changelevel.GetBool() )
+				return;
+
 			pPlayer->AddFlag( FL_FROZEN );
 			m_aPlayersInside.AddToTail( pPlayer );
 		}
 
-		bool allPlayersIn = true;
-		for ( int i = 1; i <= gpGlobals->maxClients; i++ )
+		if ( PlayersOutside() > 0 )
 		{
-			CBasePlayer *pPlayer2 = UTIL_PlayerByIndex( i );
-
-			if ( !pPlayer2 )
+			// The first player in starts the clock
+			float flTimeout = sv_wait_at_changelevel_timeout.GetFloat();
+			if ( m_flWaitDeadline == 0.0f && flTimeout > 0.0f )
 			{
-				continue;
+				m_flWaitDeadline = gpGlobals->curtime + flTimeout;
 			}
 
-			if ( m_aPlayersInside.Find( pPlayer2 ) == m_aPlayersInside.InvalidIndex() )
+			if ( GetNextThink() == TICK_NEVER_THINK )
 			{
-				allPlayersIn = false;
-				break;
+				SetThink( &CChangeLevel::WaitThink );
+				SetNextThink( gpGlobals->curtime );
 			}
+
+			if ( m_flWaitDeadline == 0.0f || gpGlobals->curtime < m_flWaitDeadline )
+				return;
 		}
-
-		if ( !allPlayersIn )
-			return;
 	}
 
 	if( pPlayer->IsSinglePlayerGameEnding() )
@@ -1937,10 +2042,14 @@ void CChangeLevel::TouchChangeLevel( CBaseEntity *pOther )
 
 	for ( int i = 0; i < m_aPlayersInside.Count(); i++ )
 	{
-		CBasePlayer *player = m_aPlayersInside.Element( i );
+		CBasePlayer *player = m_aPlayersInside[i].Get();
 		if ( player )
-			pPlayer->RemoveFlag( FL_FROZEN );
+			player->RemoveFlag( FL_FROZEN );
 	}
+	m_aPlayersInside.RemoveAll();
+	m_flWaitDeadline = 0.0f;
+	SetThink( NULL );
+	SetNextThink( TICK_NEVER_THINK );
 	ChangeLevelNow( pOther );
 }
 
